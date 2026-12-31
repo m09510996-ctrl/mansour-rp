@@ -1,17 +1,57 @@
-<!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#080d18"><title>MANSOUR RP Phone</title>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>Mansour RP Chat</title>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCxxx",
+    authDomain: "mansour-rp.firebaseapp.com",
+    projectId: "mansour-rp",
+    storageBucket: "mansour-rp.appspot.com",
+    messagingSenderId: "xxx",
+    appId: "1:xxx:web:xxx"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const auth = getAuth(app);
+  signInAnonymously(auth);
+
+  const q = query(collection(db, "messages"), orderBy("time"));
+  onSnapshot(q, (snapshot) => {
+    const chat = document.getElementById("chat");
+    chat.innerHTML = "";
+    snapshot.forEach(doc => {
+      const d = doc.data();
+      chat.innerHTML += `<div style="margin:5px 0"><b style="color:#00aaff">${d.name}:</b> ${d.text}</div>`;
+    });
+  });
+
+  window.sendMessage = async () => {
+    const name = document.getElementById("name").value || "مجهول";
+    const text = document.getElementById("text").value;
+    if(text.trim() === "") return;
+    await addDoc(collection(db, "messages"), { name, text, time: serverTimestamp() });
+    document.getElementById("text").value = "";
+  }
+</script>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#263d60,#080d18 65%);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,sans-serif;color:#f5f7fc;display:grid;place-items:center;padding:12px}.phone{width:min(410px,100%);height:min(880px,96dvh);min-height:620px;position:relative;overflow:hidden;border:7px solid #303745;border-radius:48px;background:linear-gradient(160deg,#111e33,#080d18 70%);box-shadow:0 25px 80px #0009}.island{position:absolute;z-index:5;top:8px;left:50%;transform:translateX(-50%);width:110px;height:27px;border-radius:20px;background:#020306}.status{height:45px;padding:12px 22px 0;display:flex;justify-content:space-between;direction:ltr;font-size:12px;font-weight:bold}.page{position:absolute;inset:45px 0 0;padding:12px 20px 90px;overflow:auto;display:none}.page.active{display:block}.head{display:flex;justify-content:space-between;align-items:center;margin:8px 0 20px}.eyebrow{font-size:9px;letter-spacing:2px;color:#9db6da}.brand{font-size:30px;font-weight:850;margin:4px 0}.avatar{width:48px;height:48px;border-radius:16px;background:linear-gradient(140deg,#80b7ff,#6953c8);display:grid;place-items:center;font-size:22px}.welcome,.panel{border:1px solid #ffffff20;background:#ffffff0c;border-radius:20px;padding:16px;margin:12px 0}.welcome h2{font-size:19px;margin:8px 0}.muted{color:#aab8ce;font-size:12px;line-height:1.7}.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 8px;margin-top:18px}.app{border:0;background:none;color:white;padding:0;cursor:pointer}.ico{height:58px;width:58px;border-radius:18px;margin:auto auto 7px;display:grid;place-items:center;font-size:24px;border:1px solid #ffffff25}.app span:last-child{font-size:10px}.green{background:linear-gradient(145deg,#42d99a,#087c67)}.blue{background:linear-gradient(145deg,#69bdff,#315dce)}.purple{background:linear-gradient(145deg,#bd8aff,#6539bd)}.orange{background:linear-gradient(145deg,#ffc06c,#ce642d)}.red{background:linear-gradient(145deg,#ff858b,#b83256)}.gold{background:linear-gradient(145deg,#f3d27a,#98702d)}.teal{background:linear-gradient(145deg,#58e0d9,#167c91)}.slate{background:linear-gradient(145deg,#7788a3,#29374d)}.dock{position:absolute;bottom:13px;left:14px;right:14px;z-index:4;padding:10px;border:1px solid #ffffff30;border-radius:24px;background:#dceaff20;backdrop-filter:blur(20px);display:flex;justify-content:space-around}.dock button{border:0;background:none;color:white;font-size:20px}.dock small{display:block;font-size:9px}.pagehead{display:flex;gap:12px;align-items:center;margin:6px 0 20px}.pagehead h2{margin:0;font-size:22px}.back,.btn{border:0;border-radius:12px;padding:10px 14px;color:white;background:#ffffff18;cursor:pointer}.btn{background:linear-gradient(130deg,#6baaff,#695ce0);font-weight:700;margin-top:8px}.field{display:block;width:100%;padding:12px;margin:8px 0;border:1px solid #ffffff22;background:#080f1c;color:white;border-radius:12px;font:inherit}.row{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #ffffff17;font-size:12px}.empty{text-align:center;color:#9aaac2;padding:18px;font-size:12px}.balance{font-size:32px;font-weight:800;margin:12px 0}.tag{display:inline-block;border-radius:20px;padding:5px 9px;background:#6a9fff24;color:#a9c9ff;font-size:10px}#toast{position:absolute;z-index:9;bottom:80px;left:50%;transform:translateX(-50%);background:#edf4ff;color:#13233a;border-radius:12px;padding:10px 14px;font-size:12px;display:none;white-space:nowrap}
-</style></head><body><main class="phone"><div class="island"></div><div class="status"><span id="clock">9:41</span><span>●●●　Wi‑Fi　▰</span></div>
-<section class="page active" id="home"><header class="head"><div><div class="eyebrow">MOBILE ROLEPLAY SYSTEM</div><div class="brand">MANSOUR</div></div><div class="avatar">M</div></header><div class="welcome"><div class="eyebrow">WELCOME BACK</div><h2>مرحباً بك في Mansour RP</h2><div class="muted">جوالك الرسمي داخل المدينة — كل خدماتك في مكان واحد.</div></div><div class="eyebrow">التطبيقات　8 APPS</div><div class="apps">
-<button class="app" onclick="go('calls')"><div class="ico green">☎</div><span>الاتصال</span></button><button class="app" onclick="go('messages')"><div class="ico blue">✉</div><span>الرسائل</span></button><button class="app" onclick="go('contacts')"><div class="ico teal">♙</div><span>الأسماء</span></button><button class="app" onclick="go('identity')"><div class="ico purple">▣</div><span>هويتي</span></button><button class="app" onclick="go('cars')"><div class="ico orange">🚘</div><span>مركباتي</span></button><button class="app" onclick="go('bank')"><div class="ico gold">▤</div><span>البنك</span></button><button class="app" onclick="go('reports')"><div class="ico red">⚑</div><span>البلاغات</span></button><button class="app" onclick="go('settings')"><div class="ico slate">⚙</div><span>الإعدادات</span></button></div><div class="panel"><div class="row"><span>حالة النظام</span><span class="tag">نسخة تجريبية</span></div><div class="row"><span>اسم الجهاز</span><b>MANSOUR PHONE</b></div></div></section>
-<section class="page" id="calls"><div class="pagehead"><button class="back" onclick="go('home')">‹ رجوع</button><h2>الاتصال</h2></div><div class="panel"><b>لوحة الاتصال</b><input class="field" id="dial" placeholder="أدخل رقم الهاتف" inputmode="numeric"><button class="btn" onclick="toast('الاتصال تجريبي وغير مربوط بالسيرفر')">اتصال</button></div><div class="panel"><b>آخر المكالمات</b><div class="empty">لا توجد مكالمات حديثة</div></div></section>
-<section class="page" id="messages"><div class="pagehead"><button class="back" onclick="go('home')">‹ رجوع</button><h2>الرسائل</h2></div><div class="panel"><b>رسالة جديدة</b><input class="field" id="to" placeholder="إلى رقم..."><textarea class="field" id="msg" placeholder="اكتب رسالتك"></textarea><button class="btn" onclick="add('inbox','إلى '+val('to')+' — '+val('msg'))">إرسال الرسالة</button></div><div class="panel"><b>الوارد</b><div id="inbox" class="empty">صندوق الوارد فارغ</div></div></section>
-<section class="page" id="contacts"><div class="pagehead"><button class="back" onclick="go('home')">‹ رجوع</button><h2>جهات الاتصال</h2></div><div class="panel"><input class="field" id="cn" placeholder="الاسم"><input class="field" id="cp" placeholder="رقم الهاتف"><button class="btn" onclick="add('clist',val('cn')+' — '+val('cp'))">حفظ جهة الاتصال</button></div><div class="panel"><b>الأسماء المحفوظة</b><div id="clist" class="empty">لا توجد أسماء محفوظة</div></div></section>
-<section class="page" id="identity"><div class="pagehead"><button class="back" onclick="go('home')">‹ رجوع</button><h2>بطاقة الهوية</h2></div><div class="panel"><div class="eyebrow">MANSOUR RP　 ID CARD</div><div style="font-size:35px;margin:20px 0">▣</div><h2 id="idname">MANSOUR</h2><div class="row"><span>رقم الهوية</span><b>000000</b></div><div class="row"><span>الحالة</span><b>مواطن</b></div><div class="row"><span>المدينة</span><b>Vice City</b></div><p class="muted">بطاقة شخصية تجريبية.</p></div></section>
-<section class="page" id="cars"><div class="pagehead"><button class="back" onclick="go('home')">‹ رجوع</button><h2>مركباتي</h2></div><div class="panel"><b>الكراج الشخصي</b><input class="field" id="car" placeholder="اسم المركبة"><input class="field" id="plate" placeholder="رقم اللوحة"><button class="btn" onclick="add('carlist',val('car')+' — '+val('plate'))">إضافة مركبة</button></div><div class="panel" id="carlist"><div class="empty">لا توجد مركبات مضافة</div></div></section>
-<section class="page" id="bank"><div class="pagehead"><button class="back" onclick="go('home')">‹ رجوع</button><h2>البنك</h2></div><div class="panel"><div class="muted">الرصيد المعروض — تجريبي</div><div class="balance">$ 25,000</div><span class="tag">MANSOUR ACCOUNT</span></div><div class="panel"><div class="row"><span>الحساب</span><b>0000 2480</b></div><div class="row"><span>العملة</span><b>USD $</b></div><div class="row"><span>التحويلات</span><b>غير مفعّلة</b></div></div></section>
-<section class="page" id="reports"><div class="pagehead"><button class="back" onclick="go('home')">‹ رجوع</button><h2>البلاغات</h2></div><div class="panel"><input class="field" id="rt" placeholder="عنوان البلاغ"><textarea class="field" id="rd" placeholder="تفاصيل البلاغ"></textarea><button class="btn" onclick="add('rlist',val('rt')+' — '+val('rd'))">إرسال البلاغ</button></div><div class="panel"><b>بلاغاتي</b><div id="rlist" class="empty">لا توجد بلاغات</div></div></section>
-<section class="page" id="settings"><div class="pagehead"><button class="back" onclick="go('home')">‹ رجوع</button><h2>الإعدادات</h2></div><div class="panel"><div class="row"><span>النظام</span><b>iOS RP</b></div><div class="row"><span>الإصدار</span><b>1.0.0</b></div><input class="field" id="newname" placeholder="اسم الشخصية"><button class="btn" onclick="document.querySelector('.brand').textContent=val('newname')||'MANSOUR';document.getElementById('idname').textContent=val('newname')||'MANSOUR';toast('تم تحديث الاسم')">حفظ الاسم</button></div><div class="panel muted">هذه نسخة تجريبية مستقلة، ولا تتصل بسيرفر GTA RP.</div></section>
-<div id="toast"></div><nav class="dock"><button onclick="go('calls')">☎<small>اتصال</small></button><button onclick="go('messages')">✉<small>رسائل</small></button><button onclick="go('home')">⌂<small>الرئيسية</small></button><button onclick="go('settings')">⚙<small>إعدادات</small></button></nav></main>
-<script>function go(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelector('.page.active').scrollTop=0}function val(id){return document.getElementById(id).value.trim()}function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>t.style.display='none',2200)}function add(id,s){if(!s||s.endsWith(' — ')){toast('أكمل البيانات أولاً');return}let b=document.getElementById(id);if(b.classList.contains('empty'))b.classList.remove('empty'),b.textContent='';let d=document.createElement('div');d.className='row';d.textContent=s;b.append(d);toast('تم الحفظ في النسخة التجريبية')}function tick(){document.getElementById('clock').textContent=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}tick();setInterval(tick,30000);</script></body></html>
+body{background:#0a0a0a;color:white;font-family:tahoma;text-align:center;padding:20px}
+input,button{padding:12px;margin:5px;border-radius:10px;border:none;width:90%;font-size:16px}
+button{background:#00aaff;color:white;cursor:pointer;font-weight:bold}
+#chat{text-align:right;background:#111;padding:15px;border-radius:10px;height:350px;overflow-y:auto;margin-top:10px}
+</style>
+</head>
+<body>
+<h2>🔥 شات Mansour RP 🔥</h2>
+<input id="name" placeholder="اكتب اسمك في الرول">
+<input id="text" placeholder="اكتب رسالتك">
+<button onclick="sendMessage()">إرسال</button>
+<div id="chat"></div>
+</body>
+</html>
