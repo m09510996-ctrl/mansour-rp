@@ -26,7 +26,7 @@
 
   window.onload = function(){
     updateClock(); setInterval(updateClock,1000);
-    setInterval(paySalary, 600000);
+    setInterval(paySalary, 1200000);
     setInterval(updateBattery, 60000);
     if(!myPhone){
       document.getElementById('setup').style.display = 'block';
@@ -41,10 +41,11 @@
   function setup(){
     let name = document.getElementById('sName').value.trim();
     let phone = document.getElementById('sPhone').value.trim();
-    let job = document.getElementById('sJob').value;
+    let job = document.getElementById('sJob').value.trim();
     
     if(name.length < 2){alert("دخل الاسم"); return}
     if(phone.length < 9){alert("دخل رقم صحيح"); return}
+    if(job.length < 2){alert("دخل الوظيفة"); return}
     
     localStorage.setItem('myName', name);
     localStorage.setItem('myPhone', phone);
@@ -62,8 +63,7 @@
   }
 
   function loadAll(){
-    loadBank(); loadTweets(); loadContacts(); loadHouses(); loadCars(); loadWanted(); loadFines();
-    updateJobInfo();
+    loadBank(); loadTweets(); loadContacts(); loadHouses(); loadCars();
     db.collection("calls").onSnapshot(snap=>{
       snap.forEach(doc=>{
         let c = doc.data();
@@ -78,29 +78,11 @@
   }
 
   function paySalary(){
-    let job = localStorage.getItem('myJob');
-    let salary = 0;
-    if(job == "شرطي") salary = 15000;
-    if(job == "دكتور") salary = 20000;
-    if(job == "ميكانيكي") salary = 12000;
-    if(job == "تاجر") salary = 25000;
-    
-    if(salary > 0){
-      let money = parseInt(localStorage.getItem('money')) + salary;
-      localStorage.setItem('money', money);
-      loadBank();
-      showNotification("💰 تم ايداع راتبك: " + salary.toLocaleString() + " ريال");
-    }
-  }
-
-  function updateJobInfo(){
-    let job = localStorage.getItem('myJob');
-    let salary = 0;
-    if(job == "شرطي") salary = 15000;
-    if(job == "دكتور") salary = 20000;
-    if(job == "ميكانيكي") salary = 12000;
-    if(job == "تاجر") salary = 25000;
-    document.getElementById('jobSalary').innerText = salary.toLocaleString() + " ريال / 10 دقايق";
+    let salary = 1000;
+    let money = parseInt(localStorage.getItem('money')) + salary;
+    localStorage.setItem('money', money);
+    loadBank();
+    showNotification("💰 تم ايداع راتبك: 1,000 ريال");
   }
 
   function updateClock(){
@@ -130,7 +112,6 @@
     document.getElementById(app).style.display = 'none';
   }
 
-  // تويتر
   function loadTweets(){
     db.collection("tweets").orderBy("time", "desc").onSnapshot(snap=>{
       let box = document.getElementById("tweetFeed"); box.innerHTML = "";
@@ -148,7 +129,6 @@
     showNotification("✅ تم نشر التغريدة");
   }
 
-  // البنك
   function loadBank(){
     let money = parseInt(localStorage.getItem('money')) || 0;
     document.getElementById('balance').innerText = money.toLocaleString() + " ريال";
@@ -164,7 +144,6 @@
     }
   }
 
-  // العقار
   function loadHouses(){
     let houses = JSON.parse(localStorage.getItem('houses') || '[]');
     let box = document.getElementById('housesList'); box.innerHTML = "";
@@ -186,7 +165,6 @@
     }
   }
 
-  // السيارات
   function loadCars(){
     let cars = JSON.parse(localStorage.getItem('cars') || '[]');
     let box = document.getElementById('carsList'); box.innerHTML = "";
@@ -208,59 +186,6 @@
     }
   }
 
-  // المطلوبين
-  function loadWanted(){
-    let wanted = JSON.parse(localStorage.getItem('wanted') || '[]');
-    let box = document.getElementById('wantedList'); box.innerHTML = "";
-    wanted.forEach((w,i)=>{
-      box.innerHTML += `<div class="item"><span>🚨 ${w.name}<br><small>${w.crime}</small></span><button onclick="removeWanted(${i})">تم القبض</button></div>`
-    })
-  }
-  function addWanted(){
-    let name = prompt("اسم المطلوب:");
-    let crime = prompt("التهمة:");
-    let wanted = JSON.parse(localStorage.getItem('wanted') || '[]');
-    wanted.push({name,crime});
-    localStorage.setItem('wanted', JSON.stringify(wanted));
-    loadWanted();
-  }
-  function removeWanted(i){
-    let wanted = JSON.parse(localStorage.getItem('wanted') || '[]');
-    wanted.splice(i,1);
-    localStorage.setItem('wanted', JSON.stringify(wanted));
-    loadWanted();
-  }
-
-  // المخالفات
-  function loadFines(){
-    let fines = JSON.parse(localStorage.getItem('fines') || '[]');
-    let box = document.getElementById('finesList'); box.innerHTML = "";
-    fines.forEach((f,i)=>{
-      box.innerHTML += `<div class="item"><span>🚫 ${f.type}<br><small>${f.amount.toLocaleString()} ريال</small></span><button onclick="payFine(${i})">تسديد</button></div>`
-    })
-  }
-  function addFine(){
-    let type = prompt("نوع المخالفة:");
-    let amount = parseInt(prompt("المبلغ:"));
-    let fines = JSON.parse(localStorage.getItem('fines') || '[]');
-    fines.push({type,amount});
-    localStorage.setItem('fines', JSON.stringify(fines));
-    loadFines();
-  }
-  function payFine(i){
-    let fines = JSON.parse(localStorage.getItem('fines') || '[]');
-    let money = parseInt(localStorage.getItem('money'));
-    if(money >= fines[i].amount){
-      money -= fines[i].amount;
-      localStorage.setItem('money', money);
-      fines.splice(i,1);
-      localStorage.setItem('fines', JSON.stringify(fines));
-      loadFines(); loadBank();
-      showNotification("✅ تم تسديد المخالفة");
-    }
-  }
-
-  // الاتصال
   function callUser(){
     let name = prompt("اسم الشخص:");
     let num = prompt("رقمه:");
@@ -268,7 +193,6 @@
     db.collection("calls").add({to:num, from:myPhone, fromName:myName, status:"calling", time: firebase.firestore.FieldValue.serverTimestamp()});
   }
 
-  // الاسماء
   function loadContacts(){
     let contacts = JSON.parse(localStorage.getItem('contacts') || '[]');
     let box = document.getElementById('contactsList'); box.innerHTML = "";
@@ -291,21 +215,21 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system}
 body{background:#000}
-.iphone{width:390px;height:844px;background:url('attachment://0') center/cover;border-radius:55px;border:14px solid #1c1c1e;overflow:hidden;position:relative;margin:20px auto}
+.iphone{width:390px;height:844px;background:url('attachment://1197692982649873') center/cover;border-radius:55px;border:14px solid #1c1c1e;overflow:hidden;position:relative;margin:20px auto}
 .notch{width:160px;height:35px;background:#000;border-radius:0 0 30px 30px;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:100}
 .screen{display:none;height:100%;color:#fff}
 
 #setup{background:rgba(0,0,0,0.8);backdrop-filter:blur(20px);text-align:center;padding-top:100px}
 .setup-box{background:rgba(255,255,255,0.1);margin:20px;padding:30px;border-radius:30px}
-input,select{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;border-radius:18px;color:#fff;font-size:17px}
-.btn{width:100%;padding:16px;background:#d946ef;border:none;border-radius:22px;color:#fff;font-size:17px;font-weight:600;margin-top:15px}
+input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;border-radius:18px;color:#fff;font-size:17px}
+.btn{width:100%;padding:16px;background:#ec4899;border:none;border-radius:22px;color:#fff;font-size:17px;font-weight:600;margin-top:15px}
 
 #home{background:transparent}
 .status{padding:15px 30px;display:flex;justify-content:space-between;font-weight:600;font-size:15px;color:#fff;text-shadow:0 2px 8px #000}
 .job-info{background:rgba(0,0,0,0.5);margin:15px;border-radius:20px;padding:15px;text-align:center}
 .app-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:25px;padding:25px}
 .app{text-align:center;cursor:pointer}
-.app-icon{width:65px;height:65px;border-radius:20px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:30px;background:rgba(255,255,255,0.2);backdrop-filter:blur(20px)}
+.app-icon{width:65px;height:65px;border-radius:20px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:30px;background:rgba(255,255,255,0.15);backdrop-filter:blur(20px)}
 .app span{font-size:12px;color:#fff;text-shadow:0 2px 8px #000}
 .dock{background:rgba(255,255,255,0.15);backdrop-filter:blur(30px);margin:15px;border-radius:25px;padding:14px;display:flex;justify-content:space-around}
 
@@ -317,9 +241,9 @@ input,select{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:non
 .topbar{padding:18px;text-align:center;font-size:19px;background:rgba(0,0,0,0.6);backdrop-filter:blur(20px);font-weight:600;position:relative}
 .back-btn{position:absolute;right:20px;top:15px;font-size:24px;cursor:pointer}
 .tweet{background:rgba(28,28,30,0.9);padding:18px;margin:12px;border-radius:18px}
-.tweet b{color:#d946ef}
+.tweet b{color:#ec4899}
 .item{background:rgba(28,28,30,0.9);padding:18px;margin:12px;border-radius:18px;display:flex;justify-content:space-between;align-items:center}
-.bank-card{background:linear-gradient(135deg,#d946ef,#a21caf);padding:35px;border-radius:28px;margin:25px;font-size:26px}
+.bank-card{background:linear-gradient(135deg,#ec4899,#be185d);padding:35px;border-radius:28px;margin:25px;font-size:26px}
 </style>
 </head>
 <body>
@@ -330,15 +254,11 @@ input,select{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:non
 <div id="setup" class="screen">
   <div class="setup-box">
     <h2>مرحباً بك</h2>
-    <p style="opacity:0.8;margin:15px 0">اختر وظيفتك</p>
+    <p style="opacity:0.8;margin:15px 0">انشئ هويتك</p>
     <input id="sName" placeholder="الاسم الكامل">
     <input id="sPhone" placeholder="رقم الجوال" type="number">
-    <select id="sJob">
-      <option value="شرطي">شرطي - 15,000 ريال</option>
-      <option value="دكتور">دكتور - 20,000 ريال</option>
-      <option value="ميكانيكي">ميكانيكي - 12,000 ريال</option>
-      <option value="تاجر">تاجر - 25,000 ريال</option>
-    </select>
+    <input id="sJob" placeholder="اكتب وظيفتك">
+    <p style="font-size:12px;opacity:0.7">الراتب: 1000 ريال كل 20 دقيقة</p>
     <button class="btn" onclick="setup()">بدء</button>
   </div>
 </div>
@@ -348,18 +268,16 @@ input,select{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:non
   
   <div class="job-info">
     <p>الوظيفة: <b id="myJob"></b></p>
-    <p style="font-size:12px;opacity:0.8">الراتب: <span id="jobSalary"></span></p>
+    <p style="font-size:12px;opacity:0.8">الراتب: 1,000 ريال / 20 دقيقة</p>
   </div>
   
   <div class="app-grid">
     <div class="app" onclick="openApp('phone')"><div class="app-icon">📞</div><span>الهاتف</span></div>
-    <div class="app" onclick="openApp('twitter')"><div class="app-icon" style="color:#d946ef">X</div><span>X</span></div>
+    <div class="app" onclick="openApp('twitter')"><div class="app-icon" style="color:#ec4899">X</div><span>X</span></div>
     <div class="app" onclick="openApp('contacts')"><div class="app-icon">👤</div><span>الأسماء</span></div>
     <div class="app" onclick="openApp('bank')"><div class="app-icon">💳</div><span>البنك</span></div>
     <div class="app" onclick="openApp('realestate')"><div class="app-icon">🏠</div><span>العقار</span></div>
     <div class="app" onclick="openApp('cars')"><div class="app-icon">🚗</div><span>السيارات</span></div>
-    <div class="app" onclick="openApp('wanted')"><div class="app-icon">🚨</div><span>المطلوبين</span></div>
-    <div class="app" onclick="openApp('fines')"><div class="app-icon">🚫</div><span>المخالفات</span></div>
   </div>
   
   <div class="dock">
@@ -411,18 +329,6 @@ input,select{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:non
   <div class="topbar"><span class="back-btn" onclick="closeApp('cars')">←</span> السيارات</div>
   <button class="btn" style="margin:20px" onclick="buyCar()">+ شراء سيارة</button>
   <div id="carsList" style="padding:20px"></div>
-</div>
-
-<div id="wanted" class="app-screen">
-  <div class="topbar"><span class="back-btn" onclick="closeApp('wanted')">←</span> المطلوبين</div>
-  <button class="btn" style="margin:20px" onclick="addWanted()">+ اضافة مطلوب</button>
-  <div id="wantedList" style="padding:20px"></div>
-</div>
-
-<div id="fines" class="app-screen">
-  <div class="topbar"><span class="back-btn" onclick="closeApp('fines')">←</span> المخالفات</div>
-  <button class="btn" style="margin:20px" onclick="addFine()">+ اضافة مخالفة</button>
-  <div id="finesList" style="padding:20px"></div>
 </div>
 
 </div>
