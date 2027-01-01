@@ -2,135 +2,110 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MANSOUR RP</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>MANSOUR</title>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
   import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
-  // حط الكود الحقي حقك هنا
+  // الكود الحقي حقك
   const firebaseConfig = {
-    apiKey: "حط_الapiKey_حقك",
+    apiKey: "AIzaSyAVbzqBEV_6u7D8cUHknHhBsRZiMg8jLO0",
     authDomain: "mansour-rp.firebaseapp.com",
     projectId: "mansour-rp",
-    storageBucket: "mansour-rp.appspot.com",
-    messagingSenderId: "حط_id_حقك",
-    appId: "حط_appId_حقك"
+    storageBucket: "mansour-rp.firebasestorage.app",
+    messagingSenderId: "32815066899",
+    appId: "1:32815066899:web:eed0fdbd0108afc4cbb4e6",
+    measurementId: "G-JTK77MPVYP"
   };
 
   const app = initializeApp(firebaseConfig);
   const db = getFirestore(app);
-  const auth = getAuth(app);
-  signInAnonymously(auth);
+  signInAnonymously(getAuth(app));
 
-  let currentApp = 'home';
-
-  function openApp(appName){
-    document.getElementById('home').style.display='none';
-    document.getElementById('chatApp').style.display='block';
-    currentApp = appName;
-  }
-  function backHome(){
-    document.getElementById('home').style.display='block';
-    document.getElementById('chatApp').style.display='none';
-  }
-
-  // شات الرسائل
-  const q = query(collection(db, "messages"), orderBy("time"));
-  onSnapshot(q, (snapshot) => {
-    const chat = document.getElementById("chatBox");
-    chat.innerHTML = "";
-    snapshot.forEach(doc => {
-      const d = doc.data();
-      chat.innerHTML += `<div class="msg"><b>${d.name}</b><p>${d.text}</p></div>`;
-    });
-    chat.scrollTop = chat.scrollHeight;
+  function openScreen(s){document.querySelectorAll('.screen').forEach(x=>x.style.display='none');document.getElementById(s).style.display='flex'}
+  
+  // الرسائل
+  onSnapshot(query(collection(db, "messages"), orderBy("time")), (snap) => {
+    const box = document.getElementById("chatBox"); if(!box) return; box.innerHTML = "";
+    snap.forEach(d => {const m=d.data(); box.innerHTML += `<div class="bubble"><b>${m.name}</b><p>${m.text}</p></div>`});
+    box.scrollTop = box.scrollHeight;
   });
-
-  window.sendMessage = async () => {
-    const name = document.getElementById("name").value || "مجهول";
-    const text = document.getElementById("msg").value;
-    if(text.trim() === "") return;
-    await addDoc(collection(db, "messages"), { name, text, time: serverTimestamp() });
-    document.getElementById("msg").value = "";
+  window.sendMsg = async () => {
+    const n=document.getElementById("name").value||"مجهول";
+    const t=document.getElementById("msg").value; if(!t.trim())return;
+    await addDoc(collection(db, "messages"), {name:n,text:t,time:serverTimestamp()});
+    document.getElementById("msg").value="";
+  }
+  
+  // الاتصال
+  window.callUser = (num) => {
+    alert("📞 جاري الاتصال بـ " + num + "...");
+    setTimeout(()=>alert(num + " لم يرد"), 3000);
   }
 </script>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:#0a0a1a;color:white;font-family:'Segoe UI',Tahoma;height:100vh;overflow:hidden}
-.header{padding:20px;text-align:center}
-.header h1{font-size:32px;letter-spacing:3px}
-.header p{color:#aaa;font-size:12px;margin-top:5px}
-.welcome{background:#111629;margin:15px;border-radius:20px;padding:20px;text-align:center}
-.welcome h2{font-size:18px;margin-bottom:8px}
-.welcome p{font-size:12px;color:#aaa}
-.apps-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;padding:20px}
-.app{ text-align:center;cursor:pointer}
-.app-icon{width:60px;height:60px;border-radius:18px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:28px}
-.app-name{font-size:11px;color:#ccc}
-.purple{background:linear-gradient(135deg,#8b5cf6,#6366f1)}
-.teal{background:linear-gradient(135deg,#14b8a6,#06b6d4)}
-.blue{background:linear-gradient(135deg,#3b82f6,#2563eb)}
-.green{background:linear-gradient(135deg,#22c55e,#16a34a)}
-.gray{background:linear-gradient(135deg,#64748b,#475569)}
-.red{background:linear-gradient(135deg,#ef4444,#dc2626)}
-.yellow{background:linear-gradient(135deg,#eab308,#ca8a04)}
-.orange{background:linear-gradient(135deg,#f97316,#ea580c)}
-
-#chatApp{display:none;height:100vh;flex-direction:column}
-.chat-header{background:#111629;padding:15px;display:flex;align-items:center;border-bottom:1px solid #222}
-.chat-header button{background:none;border:none;color:#00aaff;font-size:16px;cursor:pointer}
-#chatBox{flex:1;overflow-y:auto;padding:15px;background:#0a0a1a}
-.msg{background:#1a1f3a;padding:10px 15px;margin:8px 0;border-radius:15px}
-.msg b{color:#00aaff;font-size:13px}
-.msg p{margin:5px 0 0 0;font-size:15px}
-.input-area{display:flex;padding:10px;background:#111629;border-top:1px solid #222}
-#name{width:25%;background:#222;color:white;border:none;border-radius:10px;padding:10px;margin-left:5px}
-#msg{flex:1;background:#222;color:white;border:none;border-radius:10px;padding:10px}
-button.send{background:#00aaff;color:white;border:none;padding:10px 18px;border-radius:10px;margin-right:5px;cursor:pointer}
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI'}
+body{background:#000;display:flex;justify-content:center;align-items:center;height:100vh}
+.iphone{width:390px;height:844px;background:linear-gradient(180deg,#1a1a2e,#0a0a0a);border-radius:50px;border:10px solid #111;overflow:hidden}
+.status{padding:15px 30px;display:flex;justify-content:space-between;color:#fff;font-size:14px;font-weight:600}
+.wallpaper{text-align:center;padding:20px 0} .wallpaper h1{font-size:32px;letter-spacing:3px;color:#fff}
+.welcome{background:rgba(255,255,255,0.08);backdrop-filter:blur(20px);margin:15px;border-radius:25px;padding:18px;text-align:center}
+.welcome h2{font-size:17px;margin:5px 0} .welcome p{font-size:12px;color:#bbb}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:25px;padding:25px}
+.app{text-align:center;cursor:pointer}
+.icon{width:60px;height:60px;border-radius:18px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 5px 15px rgba(0,0,0,0.4)}
+.app span{font-size:12px;color:#ddd}
+.screen{display:none;flex-direction:column;height:100%;background:#000}
+.topbar{padding:15px;background:rgba(20,20,20,0.9);backdrop-filter:blur(10px);display:flex;align-items:center;border-bottom:1px solid #222}
+.topbar button{background:none;border:none;color:#0a84ff;font-size:17px;cursor:pointer}
+#chatBox{flex:1;overflow-y:auto;padding:15px}
+.bubble{background:#1c1c2e;padding:12px 16px;border-radius:18px;margin:10px 0;max-width:80%}
+.bubble b{color:#0a84ff;font-size:13px} .bubble p{margin-top:5px}
+.input{display:flex;padding:12px;background:rgba(20,20,20,0.9);gap:8px}
+input{flex:1;padding:12px;background:#2c2c2e;border:none;border-radius:18px;color:#fff}
+.btn{padding:12px 18px;background:#0a84ff;border:none;border-radius:18px;color:#fff;font-weight:bold;cursor:pointer}
+.contact{padding:15px;border-bottom:1px solid #222;display:flex;justify-content:space-between;align-items:center}
 </style>
 </head>
 <body>
-
-<!-- الشاشة الرئيسية -->
-<div id="home">
-  <div class="header">
-    <p>MOBILE ROLEPLAY SYSTEM</p>
-    <h1>MANSOUR</h1>
-  </div>
-  <div class="welcome">
-    <p>WELCOME BACK</p>
-    <h2>مرحباً بك في Mansour RP</h2>
-    <p>جوالك الرسمي داخل المدينة - كل خدماتك في مكان واحد.</p>
-  </div>
-  <p style="text-align:center;color:#aaa;font-size:12px;margin:10px">التطبيقات 8 APPS</p>
+<div class="iphone">
   
-  <div class="apps-grid">
-    <div class="app"><div class="app-icon purple">📱</div><div class="app-name">هويتي</div></div>
-    <div class="app"><div class="app-icon teal">👤</div><div class="app-name">الأسماء</div></div>
-    <div class="app" onclick="openApp('chat')"><div class="app-icon blue">✉️</div><div class="app-name">الرسائل</div></div>
-    <div class="app"><div class="app-icon green">☎️</div><div class="app-name">الاتصال</div></div>
-    <div class="app"><div class="app-icon gray">⚙️</div><div class="app-name">الإعدادات</div></div>
-    <div class="app"><div class="app-icon red">🚩</div><div class="app-name">البلاغات</div></div>
-    <div class="app"><div class="app-icon yellow">📄</div><div class="app-name">البنك</div></div>
-    <div class="app"><div class="app-icon orange">🚗</div><div class="app-name">مركباتي</div></div>
+<div id="home" class="screen" style="display:flex">
+  <div class="status"><span>3:02</span><span>📶 🔋</span></div>
+  <div class="wallpaper"><p>MOBILE ROLEPLAY SYSTEM</p><h1>MANSOUR</h1></div>
+  <div class="welcome"><p>WELCOME BACK</p><h2>مرحباً بك في Mansour RP</h2><p>جوالك الرسمي داخل المدينة</p></div>
+  <div class="apps">
+    <div class="app"><div class="icon" style="background:linear-gradient(#a855f7,#7c3aed)">📱</div><span>هويتي</span></div>
+    <div class="app"><div class="icon" style="background:linear-gradient(#14b8a6,#0d9488)">👤</div><span>الأسماء</span></div>
+    <div class="app" onclick="openScreen('chat')"><div class="icon" style="background:linear-gradient(#3b82f6,#1d4ed8)">✉️</div><span>الرسائل</span></div>
+    <div class="app" onclick="openScreen('call')"><div class="icon" style="background:linear-gradient(#22c55e,#15803d)">☎️</div><span>الاتصال</span></div>
+    <div class="app"><div class="icon" style="background:linear-gradient(#6b7280,#4b5563)">⚙️</div><span>الإعدادات</span></div>
+    <div class="app"><div class="icon" style="background:linear-gradient(#ef4444,#b91c1c)">🚩</div><span>البلاغات</span></div>
+    <div class="app"><div class="icon" style="background:linear-gradient(#f59e0b,#d97706)">📄</div><span>البنك</span></div>
+    <div class="app"><div class="icon" style="background:linear-gradient(#f97316,#c2410c)">🚗</div><span>مركباتي</span></div>
   </div>
 </div>
 
-<!-- تطبيق الشات -->
-<div id="chatApp">
-  <div class="chat-header">
-    <button onclick="backHome()">← رجوع</button>
-    <h3 style="flex:1;text-align:center">الرسائل</h3>
-  </div>
+<div id="chat" class="screen">
+  <div class="topbar"><button onclick="openScreen('home')">←</button><b style="flex:1;text-align:center">الرسائل</b></div>
   <div id="chatBox"></div>
-  <div class="input-area">
-    <input id="name" placeholder="اسمك">
-    <input id="msg" placeholder="اكتب رسالة...">
-    <button class="send" onclick="sendMessage()">إرسال</button>
+  <div class="input">
+    <input id="name" placeholder="اسمك" style="width:25%">
+    <input id="msg" placeholder="رسالة">
+    <button class="btn" onclick="sendMsg()">إرسال</button>
   </div>
 </div>
 
+<div id="call" class="screen">
+  <div class="topbar"><button onclick="openScreen('home')">←</button><b style="flex:1;text-align:center">الاتصال</b></div>
+  <div class="contact"><span>الشرطة - 911</span><button class="btn" onclick="callUser('911')">اتصال</button></div>
+  <div class="contact"><span>الاسعاف - 997</span><button class="btn" onclick="callUser('997')">اتصال</button></div>
+  <div class="contact"><span>المواطن 1</span><button class="btn" onclick="callUser('1001')">اتصال</button></div>
+  <div class="contact"><span>المواطن 2</span><button class="btn" onclick="callUser('1002')">اتصال</button></div>
+</div>
+
+</div>
 </body>
 </html>
