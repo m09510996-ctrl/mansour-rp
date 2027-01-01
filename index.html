@@ -35,7 +35,6 @@
   const gangRanks = ["عضو","محارب","نائب الزعيم","زعيم العصابة"];
 
   document.addEventListener('DOMContentLoaded', function(){
-    // ربط كل الازرار
     document.getElementById('btnSetup').addEventListener('click', setup);
     document.getElementById('btnCall').addEventListener('click', callUser);
     document.getElementById('btnMessage').addEventListener('click', sendMessage);
@@ -47,12 +46,10 @@
     document.getElementById('btnPromote').addEventListener('click', promoteOther);
     document.getElementById('btnHire').addEventListener('click', hireOfficer);
     
-    // ازرار الرجوع
     document.querySelectorAll('.back-btn').forEach(btn => {
       btn.addEventListener('click', function(){ closeApp(this.dataset.app) });
     });
     
-    // فتح التطبيقات
     document.querySelectorAll('.app').forEach(app => {
       app.addEventListener('click', function(){ openApp(this.dataset.app) });
     });
@@ -253,6 +250,11 @@
     if(app == 'wanted') loadWanted();
     if(app == 'radio') loadRadio();
     if(app == 'messages') loadMessages();
+    if(app == 'job'){
+      document.getElementById('myJob2').innerText = myJob;
+      document.getElementById('myID2').innerText = myID;
+      document.getElementById('myRank2').innerText = myRank;
+    }
   }
   function closeApp(app){
     document.getElementById(app).style.display = 'none';
@@ -282,6 +284,7 @@
     for(var i=0; i<list.length; i++){
       select.innerHTML += '<option value="' + i + '">' + list[i] + '</option>';
     }
+    openApp(type == 'promote' ? 'promote' : 'hire');
   }
 
   function sendRadio(){
@@ -499,12 +502,12 @@ input, select{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:no
   
   <div id="policeApps" class="police-grid">
     <div class="app" data-app="wanted"><div class="app-icon" style="background:#dc2626">🚨</div><span>المطلوبين</span></div>
-    <div class="app" onclick="showRankSelect('promote');openApp('promote')"><div class="app-icon" style="background:#f59e0b">🎖️</div><span>ترقية</span></div>
-    <div class="app" onclick="showRankSelect('hire');openApp('hire')"><div class="app-icon" style="background:#059669">➕</div><span>توظيف</span></div>
+    <div class="app" onclick="showRankSelect('promote')"><div class="app-icon" style="background:#f59e0b">🎖️</div><span>ترقية</span></div>
+    <div class="app" onclick="showRankSelect('hire')"><div class="app-icon" style="background:#059669">➕</div><span>توظيف</span></div>
   </div>
 
   <div id="gangApps" class="gang-grid">
-    <div class="app" onclick="showRankSelect('promote');openApp('promote')"><div class="app-icon" style="background:#7c3aed">🎖️</div><span>ترقية عصابة</span></div>
+    <div class="app" onclick="showRankSelect('promote')"><div class="app-icon" style="background:#7c3aed">🎖️</div><span>ترقية عصابة</span></div>
   </div>
   
   <p style="text-align:center;margin-top:15px">رقمك: <span id="myNumber"></span></p>
