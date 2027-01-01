@@ -67,6 +67,7 @@ input,select{width:100%;padding:15px;margin:10px 0;background:#1c1c1e;border:1px
     <div class="app" onclick="openApp('wanted')"><div class="app-icon">🚨</div><span>المطلوبين</span></div>
     <div class="app" onclick="hireOfficer()"><div class="app-icon">➕</div><span>توظيف</span></div>
     <div class="app" onclick="promoteOfficer()"><div class="app-icon">🎖️</div><span>ترقية</span></div>
+    <div class="app" onclick="setDeputy()"><div class="app-icon">⭐</div><span>تعيين نائب</span></div>
   </div>
 </div>
 
@@ -126,7 +127,7 @@ let myName = localStorage.getItem('myName');
 let myJob = localStorage.getItem('myJob') || "عاطل";
 let myRank = localStorage.getItem('myRank') || "مستجد";
 let myID = localStorage.getItem('myID') || "0000";
-const ranks = ["مستجد","جندي","جندي اول","عريف","وكيل رقيب","رقيب","رقيب اول","رئيس رقباء","ملازم","ملازم اول","نقيب","رائد","مقدم","عقيد","عميد","لواء","قائد الشرطة"];
+const ranks = ["مستجد","جندي","جندي اول","عريف","وكيل رقيب","رقيب","رقيب اول","رئيس رقباء","ملازم","ملازم اول","نقيب","رائد","مقدم","عقيد","عميد","لواء","قائد الشرطة","نائب القائد"];
 
 window.onload = function(){
   updateClock(); setInterval(updateClock,1000);
@@ -150,6 +151,21 @@ function setup(){
   localStorage.setItem('myJob', job); localStorage.setItem('myID', id);
   localStorage.setItem('money', '50000');
   localStorage.setItem('myRank', job=="شرطي"?"مستجد":job=="مجرم"?"عضو":"مواطن");
+  
+  if(job == "شرطي"){
+    db.collection("users").where("rank", "==", "قائد الشرطة").get().then(function(snap){
+      if(snap.empty){
+        localStorage.setItem('myRank', 'قائد الشرطة');
+        alert("🎖️ مبروك! انت قائد الشرطة");
+      }
+      finishSetup(name, phone, job, id);
+    });
+  } else {
+    finishSetup(name, phone, job, id);
+  }
+}
+
+function finishSetup(name, phone, job, id){
   myName=name; myPhone=phone; myJob=job; myID=id; myRank=localStorage.getItem('myRank');
   db.collection("users").doc(id).set({name,phone,job,id,rank:myRank});
   document.getElementById('setup').style.display = 'none';
@@ -190,7 +206,14 @@ function addWanted(){ if(ranks.indexOf(myRank) < 8){alert("لازم ملازم+"
 function arrest(id){ localStorage.setItem('money', parseInt(localStorage.getItem('money')) + 5000); db.collection("wanted").doc(id).delete(); alert("تم القبض +5000"); loadBank(); }
 
 function hireOfficer(){ if(myRank != "قائد الشرطة"){alert("فقط القائد"); return} db.collection("notifications").add({to:prompt("هوية العسكري:"), type:"hired", rank:prompt("الرتبة:")}); alert("تم الارسال"); }
-function promoteOfficer(){ if(myRank != "قائد الشرطة"){alert("فقط القائد"); return} let id=prompt("هوية العسكري:"); let i=prompt("رقم الرتبة 0-16:"); db.collection("users").doc(id).update({rank:ranks[i]}); alert("تمت الترقية"); }
+function promoteOfficer(){ if(myRank != "قائد الشرطة" && myRank != "نائب القائد"){alert("فقط القائد والنائب"); return} let id=prompt("هوية العسكري:"); let i=prompt("رقم الرتبة 0-16:"); db.collection("users").doc(id).update({rank:ranks[i]}); alert("تمت الترقية"); }
+
+function setDeputy(){
+  if(myRank != "قائد الشرطة"){alert("فقط القائد"); return}
+  let id = prompt("رقم هوية العسكري اللي تبيه نائب:");
+  db.collection("users").doc(id).update({rank:"نائب القائد"});
+  alert("✅ تم تعيينه نائب القائد");
+}
 
 function transferMoney(){
   let toNum = document.getElementById('transferNum').value;
