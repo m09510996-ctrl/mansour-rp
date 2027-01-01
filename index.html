@@ -34,6 +34,32 @@
   const ranks = ["مستجد","جندي","جندي اول","عريف","وكيل رقيب","رقيب","رقيب اول","رئيس رقباء","ملازم","ملازم اول","نقيب","رائد","مقدم","عقيد","عميد","لواء","قائد الشرطة"];
   const gangRanks = ["عضو","محارب","نائب الزعيم","زعيم العصابة"];
 
+  document.addEventListener('DOMContentLoaded', function(){
+    // ربط كل الازرار
+    document.getElementById('btnSetup').addEventListener('click', setup);
+    document.getElementById('btnCall').addEventListener('click', callUser);
+    document.getElementById('btnMessage').addEventListener('click', sendMessage);
+    document.getElementById('btnAddContact').addEventListener('click', addContact);
+    document.getElementById('btnRadio').addEventListener('click', sendRadio);
+    document.getElementById('btnWanted').addEventListener('click', addWanted);
+    document.getElementById('btnFormat').addEventListener('click', formatDevice);
+    document.getElementById('btnChangeJob').addEventListener('click', changeJob);
+    document.getElementById('btnPromote').addEventListener('click', promoteOther);
+    document.getElementById('btnHire').addEventListener('click', hireOfficer);
+    
+    // ازرار الرجوع
+    document.querySelectorAll('.back-btn').forEach(btn => {
+      btn.addEventListener('click', function(){ closeApp(this.dataset.app) });
+    });
+    
+    // فتح التطبيقات
+    document.querySelectorAll('.app').forEach(app => {
+      app.addEventListener('click', function(){ openApp(this.dataset.app) });
+    });
+
+    init();
+  });
+
   function init(){
     updateClock(); setInterval(updateClock,1000);
     setInterval(paySalary, 86400000);
@@ -413,22 +439,22 @@ body{background:#000}
 #setup{background:rgba(0,0,0,0.8);text-align:center;padding-top:100px;display:block}
 .setup-box{background:rgba(255,255,255,0.1);margin:20px;padding:30px;border-radius:30px}
 input, select{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;border-radius:18px;color:#fff;font-size:17px}
-.btn{width:100%;padding:16px;background:#2563eb;border:none;border-radius:22px;color:#fff;font-size:17px;font-weight:600;margin-top:15px}
+.btn{width:100%;padding:16px;background:#2563eb;border:none;border-radius:22px;color:#fff;font-size:17px;font-weight:600;margin-top:15px;cursor:pointer}
 
 #home{background:transparent}
 .status{padding:15px 30px;display:flex;justify-content:space-between;font-weight:600;font-size:15px;color:#fff}
 .job-info{background:rgba(30,58,138,0.5);margin:15px;border-radius:20px;padding:15px;text-align:center}
 .app-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:25px;padding:25px}
 .police-grid, .gang-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:25px;padding:0 25px 25px;display:none}
-.app{text-align:center}
+.app{text-align:center;cursor:pointer}
 .app-icon{width:65px;height:65px;border-radius:20px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:30px;background:rgba(255,255,255,0.2)}
 .app span{font-size:12px;color:#fff}
 
 .app-screen{display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.95);z-index:50}
 .topbar{padding:18px;text-align:center;font-size:19px;background:rgba(30,58,138,0.6);font-weight:600;position:relative}
-.back-btn{position:absolute;right:20px;top:15px;font-size:24px}
+.back-btn{position:absolute;right:20px;top:15px;font-size:24px;cursor:pointer}
 .info-box{background:rgba(28,28,30,0.9);padding:20px;margin:20px;border-radius:18px}
-.radio-btn{width:80px;height:80px;border-radius:50%;background:#dc2626;display:flex;align-items:center;justify-content:center;font-size:40px;margin:20px auto}
+.radio-btn{width:80px;height:80px;border-radius:50%;background:#dc2626;display:flex;align-items:center;justify-content:center;font-size:40px;margin:20px auto;cursor:pointer}
 .radio-msg{background:rgba(30,58,138,0.8);padding:15px;margin:12px;border-radius:15px}
 .bank-card{background:linear-gradient(135deg,#2563eb,#1d4ed8);padding:35px;border-radius:28px;margin:25px;font-size:26px}
 .item{background:rgba(28,28,30,0.9);padding:18px;margin:12px;border-radius:18px;display:flex;justify-content:space-between;align-items:center}
@@ -437,7 +463,7 @@ input, select{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:no
 .msg.other{background:#374151}
 </style>
 </head>
-<body onload="init()">
+<body>
 <div class="iphone">
 <div class="notch"></div>
 
@@ -447,7 +473,7 @@ input, select{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:no
     <input id="sName" placeholder="الاسم الكامل">
     <input id="sPhone" placeholder="رقم الجوال" type="number">
     <input id="sJob" placeholder="اكتب وظيفتك: شرطي / عصابة / مواطن">
-    <button class="btn" onclick="setup()">بدء</button>
+    <button class="btn" id="btnSetup">بدء</button>
   </div>
 </div>
 
@@ -462,17 +488,17 @@ input, select{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:no
   </div>
   
   <div class="app-grid">
-    <div class="app" onclick="openApp('phone')"><div class="app-icon" style="background:#34c759">📞</div><span>الهاتف</span></div>
-    <div class="app" onclick="openApp('messages')"><div class="app-icon" style="background:#007aff">💬</div><span>الرسائل</span></div>
-    <div class="app" onclick="openApp('contacts')"><div class="app-icon" style="background:#ff9500">👤</div><span>الأسماء</span></div>
-    <div class="app" onclick="openApp('radio')"><div class="app-icon" style="background:#dc2626">📻</div><span>الراديو</span></div>
-    <div class="app" onclick="openApp('bank')"><div class="app-icon" style="background:#007aff">💳</div><span>البنك</span></div>
-    <div class="app" onclick="openApp('job')"><div class="app-icon" style="background:#af52de">💼</div><span>الوظيفة</span></div>
-    <div class="app" onclick="openApp('settings')"><div class="app-icon" style="background:#8e8e93">⚙️</div><span>الاعدادات</span></div>
+    <div class="app" data-app="phone"><div class="app-icon" style="background:#34c759">📞</div><span>الهاتف</span></div>
+    <div class="app" data-app="messages"><div class="app-icon" style="background:#007aff">💬</div><span>الرسائل</span></div>
+    <div class="app" data-app="contacts"><div class="app-icon" style="background:#ff9500">👤</div><span>الأسماء</span></div>
+    <div class="app" data-app="radio"><div class="app-icon" style="background:#dc2626">📻</div><span>الراديو</span></div>
+    <div class="app" data-app="bank"><div class="app-icon" style="background:#007aff">💳</div><span>البنك</span></div>
+    <div class="app" data-app="job"><div class="app-icon" style="background:#af52de">💼</div><span>الوظيفة</span></div>
+    <div class="app" data-app="settings"><div class="app-icon" style="background:#8e8e93">⚙️</div><span>الاعدادات</span></div>
   </div>
   
   <div id="policeApps" class="police-grid">
-    <div class="app" onclick="openApp('wanted')"><div class="app-icon" style="background:#dc2626">🚨</div><span>المطلوبين</span></div>
+    <div class="app" data-app="wanted"><div class="app-icon" style="background:#dc2626">🚨</div><span>المطلوبين</span></div>
     <div class="app" onclick="showRankSelect('promote');openApp('promote')"><div class="app-icon" style="background:#f59e0b">🎖️</div><span>ترقية</span></div>
     <div class="app" onclick="showRankSelect('hire');openApp('hire')"><div class="app-icon" style="background:#059669">➕</div><span>توظيف</span></div>
   </div>
@@ -485,55 +511,55 @@ input, select{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:no
 </div>
 
 <div id="job" class="app-screen">
-  <div class="topbar"><span class="back-btn" onclick="closeApp('job')">←</span> الوظيفة</div>
+  <div class="topbar"><span class="back-btn" data-app="job">←</span> الوظيفة</div>
   <div style="padding:20px">
     <h3>وظيفتك: <span id="myJob2"></span></h3>
     <p>الهوية: <span id="myID2"></span></p>
     <p>الرتبة: <span id="myRank2"></span></p>
-    <button class="btn" onclick="changeJob()">تغيير الوظيفة</button>
+    <button class="btn" id="btnChangeJob">تغيير الوظيفة</button>
   </div>
 </div>
 
 <div id="phone" class="app-screen">
-  <div class="topbar"><span class="back-btn" onclick="closeApp('phone')">←</span> الهاتف</div>
+  <div class="topbar"><span class="back-btn" data-app="phone">←</span> الهاتف</div>
   <div class="info-box">
     <h3>معلوماتي</h3>
     <p>الاسم: <b id="phoneName"></b></p>
     <p>الرقم: <b id="phoneNumber"></b></p>
     <p>الهوية: <b id="phoneID"></b></p>
   </div>
-  <button class="btn" style="margin:20px" onclick="callUser()">+ اتصال باسم ورقم</button>
+  <button class="btn" id="btnCall" style="margin:20px">+ اتصال باسم ورقم</button>
 </div>
 
 <div id="messages" class="app-screen">
-  <div class="topbar"><span class="back-btn" onclick="closeApp('messages')">←</span> الرسائل</div>
+  <div class="topbar"><span class="back-btn" data-app="messages">←</span> الرسائل</div>
   <div id="messagesList" style="height:500px;overflow:auto;padding:20px"></div>
-  <button class="btn" style="margin:20px" onclick="sendMessage()">+ رسالة جديدة</button>
+  <button class="btn" id="btnMessage" style="margin:20px">+ رسالة جديدة</button>
 </div>
 
 <div id="contacts" class="app-screen">
-  <div class="topbar"><span class="back-btn" onclick="closeApp('contacts')">←</span> الأسماء</div>
-  <button class="btn" style="margin:20px" onclick="addContact()">+ اضافة جهة اتصال</button>
+  <div class="topbar"><span class="back-btn" data-app="contacts">←</span> الأسماء</div>
+  <button class="btn" id="btnAddContact" style="margin:20px">+ اضافة جهة اتصال</button>
   <div id="contactsList" style="padding:20px"></div>
 </div>
 
 <div id="wanted" class="app-screen">
-  <div class="topbar"><span class="back-btn" onclick="closeApp('wanted')">←</span> المطلوبين</div>
-  <button class="btn" style="margin:20px" onclick="addWanted()">+ اضافة مطلوب</button>
+  <div class="topbar"><span class="back-btn" data-app="wanted">←</span> المطلوبين</div>
+  <button class="btn" id="btnWanted" style="margin:20px">+ اضافة مطلوب</button>
   <div id="wantedList" style="padding:20px"></div>
 </div>
 
 <div id="radio" class="app-screen">
-  <div class="topbar"><span class="back-btn" onclick="closeApp('radio')">←</span> الراديو</div>
+  <div class="topbar"><span class="back-btn" data-app="radio">←</span> الراديو</div>
   <div style="padding:20px">
     <input id="radioCode" placeholder="اكتب رقم الموجه: 10.4">
-    <div class="radio-btn" onclick="sendRadio()">📻</div>
+    <div class="radio-btn" id="btnRadio">📻</div>
   </div>
   <div id="radioFeed" style="height:400px;overflow:auto;padding:20px"></div>
 </div>
 
 <div id="bank" class="app-screen">
-  <div class="topbar"><span class="back-btn" onclick="closeApp('bank')">←</span> البنك</div>
+  <div class="topbar"><span class="back-btn" data-app="bank">←</span> البنك</div>
   <div class="bank-card">
     <p>الرصيد</p>
     <h2 id="balance"></h2>
@@ -541,27 +567,27 @@ input, select{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:no
 </div>
 
 <div id="settings" class="app-screen">
-  <div class="topbar"><span class="back-btn" onclick="closeApp('settings')">←</span> الاعدادات</div>
+  <div class="topbar"><span class="back-btn" data-app="settings">←</span> الاعدادات</div>
   <div style="padding:20px">
-    <button class="btn" style="background:#dc2626" onclick="formatDevice()">🗑️ اعادة ضبط المصنع</button>
+    <button class="btn" id="btnFormat" style="background:#dc2626">🗑️ اعادة ضبط المصنع</button>
   </div>
 </div>
 
 <div id="promote" class="app-screen">
-  <div class="topbar"><span class="back-btn" onclick="closeApp('promote')">←</span> ترقية</div>
+  <div class="topbar"><span class="back-btn" data-app="promote">←</span> ترقية</div>
   <div style="padding:20px">
     <input id="promoteID" placeholder="رقم الهوية" type="number">
     <select id="promoteRankSelect"></select>
-    <button class="btn" onclick="promoteOther()">ترقية</button>
+    <button class="btn" id="btnPromote">ترقية</button>
   </div>
 </div>
 
 <div id="hire" class="app-screen">
-  <div class="topbar"><span class="back-btn" onclick="closeApp('hire')">←</span> توظيف</div>
+  <div class="topbar"><span class="back-btn" data-app="hire">←</span> توظيف</div>
   <div style="padding:20px">
     <input id="hireID" placeholder="رقم الهوية" type="number">
     <select id="hireRankSelect"></select>
-    <button class="btn" onclick="hireOfficer()">توظيف</button>
+    <button class="btn" id="btnHire">توظيف</button>
   </div>
 </div>
 
