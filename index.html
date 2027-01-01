@@ -90,15 +90,20 @@
           localStorage.setItem('myRank', 'مستجد');
           myRank = 'مستجد';
         }
+        finishSetup(name, phone, job, id);
       });
     } else if(job.toLowerCase().includes('عصابة')){
       localStorage.setItem('myRank', 'عضو');
       myRank = 'عضو';
+      finishSetup(name, phone, job, id);
     } else {
       localStorage.setItem('myRank', 'مواطن');
       myRank = 'مواطن';
+      finishSetup(name, phone, job, id);
     }
-    
+  }
+
+  function finishSetup(name, phone, job, id){
     db.collection("users").add({name:name, phone:phone, job:job, id:id, rank:myRank, time: firebase.firestore.FieldValue.serverTimestamp()});
     
     myName=name; myPhone=phone; myJob=job; myID=id;
@@ -198,13 +203,16 @@
   }
 
   function promoteOther(){
-    if(myRank != "قائد الشرطة" && myRank != "زعيم العصابة"){alert("فقط القائد/الزعيم يقدر يرقي"); return}
+    if(myRank != "قائد الشرطة" && myRank != "زعيم العصابة"){
+        showNotification("⚠️ فقط القائد/الزعيم يقدر يرقي"); 
+        return
+    }
     let id = document.getElementById('promoteID').value;
     let rankIndex = document.getElementById('promoteRankSelect').value;
-    if(!id || rankIndex === ""){alert("دخل الهوية واختر الرتبة"); return}
+    if(!id || rankIndex === ""){showNotification("دخل الهوية واختر الرتبة"); return}
     
     db.collection("users").where("id", "==", id).get().then(snap=>{
-      if(snap.empty){alert("الهوية غير موجودة"); return}
+      if(snap.empty){showNotification("الهوية غير موجودة"); return}
       snap.forEach(doc=>{
         let list = myJob.toLowerCase().includes('شرطي') ? ranks : gangRanks;
         db.collection("users").doc(doc.id).update({rank: list[rankIndex]});
@@ -214,13 +222,13 @@
   }
 
   function hireOfficer(){
-    if(myRank != "قائد الشرطة"){alert("فقط قائد الشرطة يقدر يوظف"); return}
+    if(myRank != "قائد الشرطة"){showNotification("⚠️ فقط قائد الشرطة يقدر يوظف"); return}
     let id = document.getElementById('hireID').value;
     let rankIndex = document.getElementById('hireRankSelect').value;
-    if(!id || rankIndex === ""){alert("دخل الهوية واختر الرتبة"); return}
+    if(!id || rankIndex === ""){showNotification("دخل الهوية واختر الرتبة"); return}
     
     db.collection("users").where("id", "==", id).get().then(snap=>{
-      if(snap.empty){alert("الهوية غير موجودة"); return}
+      if(snap.empty){showNotification("الهوية غير موجودة"); return}
       snap.forEach(doc=>{
         db.collection("users").doc(doc.id).update({job: "شرطي", rank: ranks[rankIndex]});
         showNotification("✅ تم توظيف " + doc.data().name + " برتبة " + ranks[rankIndex]);
@@ -268,7 +276,7 @@
     })
   }
   function addWanted(){
-    if(ranks.indexOf(myRank) < 8){alert("تحتاج رتبة ملازم على الاقل"); return}
+    if(ranks.indexOf(myRank) < 8){showNotification("تحتاج رتبة ملازم على الاقل"); return}
     let name = prompt("اسم المطلوب:");
     let crime = prompt("التهمة:");
     let amount = parseInt(prompt("المكافأة:"));
