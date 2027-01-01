@@ -28,6 +28,7 @@
   let myJob = localStorage.getItem('myJob') || "عاطل";
   let myRank = localStorage.getItem('myRank') || "مستجد";
   let myID = localStorage.getItem('myID') || "0000";
+  let lastRadioCode = localStorage.getItem('lastRadioCode') || "";
 
   const ranks = ["مستجد","جندي","جندي اول","عريف","وكيل رقيب","رقيب","رقيب اول","رئيس رقباء","ملازم","ملازم اول","نقيب","رائد","مقدم","عقيد","عميد","لواء","قائد الشرطة"];
   const gangRanks = ["عضو","محارب","نائب الزعيم","زعيم العصابة"];
@@ -45,6 +46,10 @@
       document.getElementById('myJob').innerText = myJob;
       document.getElementById('myRank').innerText = myRank;
       document.getElementById('myID').innerText = myID;
+      document.getElementById('phoneName').innerText = myName;
+      document.getElementById('phoneID').innerText = myID;
+      document.getElementById('phoneNumber').innerText = myPhone;
+      document.getElementById('radioCode').value = lastRadioCode;
       showSpecialApps();
       loadAll();
     }
@@ -113,6 +118,9 @@
     document.getElementById('myJob').innerText = job;
     document.getElementById('myRank').innerText = myRank;
     document.getElementById('myID').innerText = id;
+    document.getElementById('phoneName').innerText = name;
+    document.getElementById('phoneID').innerText = id;
+    document.getElementById('phoneNumber').innerText = phone;
     showSpecialApps();
     showNotification("مرحباً " + name + "! رقمك: " + id);
     loadAll();
@@ -260,10 +268,12 @@
     });
   }
   function sendRadio(){
-    let code = prompt("كود: 10.4 تمام | 10.20 الموقع | 10.99 مطلوب");
-    let text = prompt("الرسالة:");
-    if(!text.trim())return;
+    let code = document.getElementById('radioCode').value;
+    if(!code.trim()){showNotification("اكتب رقم الموجه اول"); return}
+    localStorage.setItem('lastRadioCode', code);
+    let text = "تم الارسال";
     db.collection("radio").add({text:text, code:code, name:myName, rank:myRank, id:myID, job:myJob, time: firebase.firestore.FieldValue.serverTimestamp()});
+    showNotification("✅ تم ارسال الموجه: " + code);
   }
 
   function loadWanted(){
@@ -354,6 +364,7 @@ input, select{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:no
 .bank-card{background:linear-gradient(135deg,#2563eb,#1d4ed8);padding:35px;border-radius:28px;margin:25px;font-size:26px}
 .radio-msg{background:rgba(30,58,138,0.8);padding:15px;margin:12px;border-radius:15px;border-left:4px solid #3b82f6}
 .radio-btn{width:80px;height:80px;border-radius:50%;background:#dc2626;display:flex;align-items:center;justify-content:center;font-size:40px;margin:20px auto;cursor:pointer}
+.info-box{background:rgba(28,28,30,0.9);padding:20px;margin:20px;border-radius:18px}
 </style>
 </head>
 <body>
@@ -411,6 +422,17 @@ input, select{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:no
   <p style="text-align:center;opacity:0.8;margin-top:15px;color:#fff">رقمك: <span id="myNumber"></span></p>
 </div>
 
+<div id="phone" class="app-screen">
+  <div class="topbar"><span class="back-btn" onclick="closeApp('phone')">←</span> الهاتف</div>
+  <div class="info-box">
+    <h3>معلوماتي</h3>
+    <p>الاسم: <b id="phoneName"></b></p>
+    <p>الرقم: <b id="phoneNumber"></b></p>
+    <p>الهوية: <b id="phoneID"></b></p>
+  </div>
+  <button class="btn" style="margin:20px" onclick="callUser()">+ اتصال باسم ورقم</button>
+</div>
+
 <div id="promote" class="app-screen">
   <div class="topbar"><span class="back-btn" onclick="closeApp('promote')">←</span> ترقية</div>
   <div style="padding:20px">
@@ -431,8 +453,12 @@ input, select{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:no
 
 <div id="radio" class="app-screen">
   <div class="topbar"><span class="back-btn" onclick="closeApp('radio')">←</span> الراديو</div>
-  <div class="radio-btn" onclick="sendRadio()">📻</div>
-  <div id="radioFeed" style="height:500px;overflow:auto;padding:20px"></div>
+  <div style="padding:20px">
+    <input id="radioCode" placeholder="اكتب رقم الموجه: 10.4">
+    <div class="radio-btn" onclick="sendRadio()">📻</div>
+    <p style="text-align:center;font-size:12px;opacity:0.7">الرقم ينحفظ تلقائي</p>
+  </div>
+  <div id="radioFeed" style="height:400px;overflow:auto;padding:20px"></div>
 </div>
 
 <div id="settings" class="app-screen">
@@ -461,11 +487,6 @@ input, select{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:no
 <div id="messages" class="app-screen">
   <div class="topbar"><span class="back-btn" onclick="closeApp('messages')">←</span> الرسائل</div>
   <div id="messagesList" style="height:600px;overflow:auto;padding:20px"></div>
-</div>
-
-<div id="phone" class="app-screen">
-  <div class="topbar"><span class="back-btn" onclick="closeApp('phone')">←</span> الهاتف</div>
-  <button class="btn" style="margin:20px" onclick="callUser()">+ اتصال باسم ورقم</button>
 </div>
 
 <div id="contacts" class="app-screen">
