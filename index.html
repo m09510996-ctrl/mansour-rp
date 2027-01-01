@@ -24,6 +24,7 @@
   let myName = localStorage.getItem('myName');
   let myPass = localStorage.getItem('myPass');
   let myBank = localStorage.getItem('myBank') || "EK" + Math.floor(Math.random()*999999999);
+  let myWallpaper = localStorage.getItem('wallpaper') || "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800";
 
   window.onload = function(){
     updateClock();
@@ -35,21 +36,23 @@
     } else {
       document.getElementById('home').style.display = 'block';
       document.getElementById('myNumber').innerText = myPhone;
-      loadMessages();
-      loadBank();
-      loadReels();
+      document.getElementById('home').style.background = `url('${myWallpaper}') center/cover`;
+      loadMessages(); loadBank();
     }
   }
 
   function setup(){
     let name = document.getElementById('sName').value;
     let phone = document.getElementById('sPhone').value;
-    let pass = document.getElementById('sPass').value;
-    if(!name || !phone || pass.length != 6){alert("دخل الاسم والرقم ورمز 6 ارقام"); return}
+    let pass1 = document.getElementById('sPass1').value;
+    let pass2 = document.getElementById('sPass2').value;
+    if(!name || !phone){alert("دخل الاسم والرقم"); return}
+    if(pass1.length != 6){alert("الرمز لازم 6 ارقام"); return}
+    if(pass1 != pass2){alert("الرمزين ما تطابقوا"); return}
     localStorage.setItem('myName', name);
     localStorage.setItem('myPhone', phone);
-    localStorage.setItem('myPass', pass);
-    myName=name; myPhone=phone; myPass=pass;
+    localStorage.setItem('myPass', pass1);
+    myName=name; myPhone=phone; myPass=pass1;
     sessionStorage.setItem('unlocked','true');
     document.getElementById('setup').style.display = 'none';
     document.getElementById('home').style.display = 'block';
@@ -57,7 +60,7 @@
 
   function unlock(){
     let pass = document.getElementById('lockPass').value;
-    if(pass == myPass || document.getElementById('faceid').checked){
+    if(pass == myPass){
       sessionStorage.setItem('unlocked','true');
       document.getElementById('lockscreen').style.display = 'none';
       document.getElementById('home').style.display = 'block';
@@ -66,9 +69,18 @@
 
   function updateClock(){
     let now = new Date();
-    document.getElementById('lockTime').innerText = now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:true});
-    document.getElementById('lockDate').innerText = now.toLocaleDateString('ar-SA',{weekday:'long', day:'numeric', month:'long'});
-    document.getElementById('homeTime').innerText = now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+    let time = now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Riyadh'});
+    let date = now.toLocaleDateString('ar-SA',{weekday:'long', day:'numeric', month:'long', timeZone:'Asia/Riyadh'});
+    document.getElementById('lockTime').innerText = time;
+    document.getElementById('lockDate').innerText = date;
+    document.getElementById('homeTime').innerText = time;
+  }
+
+  function changeWallpaper(url){
+    localStorage.setItem('wallpaper', url);
+    myWallpaper = url;
+    document.getElementById('home').style.background = `url('${url}') center/cover`;
+    alert("تم تغيير الخلفية")
   }
 
   function openScreen(id){
@@ -76,7 +88,6 @@
     document.getElementById(id).style.display = 'block';
   }
 
-  // البنك + الحوالات
   let money = parseInt(localStorage.getItem('money')) || 250000;
   function loadBank(){
     document.getElementById('balance').innerText = money.toLocaleString() + " ريال";
@@ -87,16 +98,14 @@
     let amount = parseInt(prompt("المبلغ:"));
     if(amount <= money){
       money -= amount; localStorage.setItem('money',money); loadBank();
-      db.collection("transfers").add({to:to, from:myBank, amount:amount, time: new Date()});
-      alert("تم تحويل " + amount.toLocaleString() + " ريال");
+      alert("تم تحويل " + amount.toLocaleString() + " ريال")
     } else {alert("الرصيد لا يكفي")}
   }
 
-  // المكالمات - بدون اسماء
   function callUser(){
     let num = prompt("اكتب الرقم:");
     if(!num) return;
-    db.collection("calls").add({to:num, from:myPhone, fromName:myName, status:"calling", time: firebase.firestore.FieldValue.serverTimestamp()});
+    db.collection("calls").add({to:num, from:myPhone, status:"calling", time: firebase.firestore.FieldValue.serverTimestamp()});
   }
   db.collection("calls").onSnapshot(snap=>{
     snap.forEach(doc=>{
@@ -104,21 +113,13 @@
       if(c.to == myPhone && c.status == "calling"){
         if(confirm("📞 اتصال وارد\n" + c.from)){
           db.collection("calls").doc(doc.id).update({status:"answered"});
-          addCall(c.from, "الآن");
         } else {
           db.collection("calls").doc(doc.id).update({status:"missed"});
-          addCall(c.from, "فاتت", "missed");
         }
       }
     })
   });
-  function addCall(num, time, type="ok"){
-    let box = document.getElementById("callLog");
-    let color = type=="missed" ? "#ff3b30" : "#fff";
-    box.innerHTML += `<div class="call-item"><span style="color:${color}">${num}</span><span style="opacity:0.6">${time}</span></div>`;
-  }
 
-  // الرسائل
   function loadMessages(){
     db.collection("messages").orderBy("time").onSnapshot(snap=>{
       let box = document.getElementById("chatBox"); box.innerHTML = "";
@@ -137,19 +138,6 @@
     db.collection("messages").add({text:t, from:myPhone, time: firebase.firestore.FieldValue.serverTimestamp()});
     document.getElementById("msg").value="";
   }
-
-  // مقاطع
-  let reels = [
-    {user:"user1", video:"https://www.w3schools.com/html/mov_bbb.mp4"},
-    {user:"user2", video:"https://www.w3schools.com/html/movie.mp4"}
-  ];
-  let reelIndex = 0;
-  function loadReels(){
-    document.getElementById('reelVideo').src = reels[reelIndex].video;
-    document.getElementById('reelUser').innerText = "@" + reels[reelIndex].user;
-  }
-  function nextReel(){reelIndex = (reelIndex+1)%reels.length; loadReels();}
-  function prevReel(){reelIndex = (reelIndex-1+reels.length)%reels.length; loadReels();}
 </script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system}
@@ -165,78 +153,70 @@ input{width:100%;padding:14px;margin:10px 0;background:#1c1c1e;border:none;borde
 
 .lock-time{font-size:75px;font-weight:100}
 .lock-date{font-size:17px;margin:10px 0 30px;opacity:0.9}
-#home{background:url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800') center/cover}
+#home{background:center/cover}
 .status{padding:14px 30px;display:flex;justify-content:space-between;font-weight:600}
 .app-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;padding:25px}
 .app{text-align:center}
 .app-icon{width:65px;height:65px;border-radius:20px;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-size:28px;background:rgba(255,255,255,0.2);backdrop-filter:blur(20px)}
-.dock{background:rgba(255,255,255,0.2);backdrop-filter:blur(30px);margin:15px;border-radius:25px;padding:14px;display:flex;justify-content:space-around}
-
+.wallpaper-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:20px}
+.wall-item{height:120px;border-radius:15px;cursor:pointer;background-size:cover}
 .topbar{padding:16px;text-align:center;font-size:18px;background:rgba(0,0,0,0.4);backdrop-filter:blur(20px)}
-.call-item{background:#1c1c1e;padding:16px;margin:8px 12px;border-radius:16px;display:flex;justify-content:space-between}
 .bank-card{background:linear-gradient(135deg,#007aff,#5856d6);padding:30px;border-radius:25px;margin:20px}
 .bubble{padding:12px 16px;border-radius:18px;margin:8px 0;display:inline-block;max-width:75%;color:#fff}
-
-.reel-container{height:100%;background:#000;display:flex;flex-direction:column;justify-content:center}
-.reel-video{width:100%;height:70%}
-.reel-controls{position:absolute;right:15px;bottom:150px;display:flex;flex-direction:column;gap:20px}
 </style>
 </head>
 <body>
 <div class="phone">
 <div class="notch"></div>
 
-<!-- الاعداد الاول -->
 <div id="setup" class="screen">
   <div class="setup-box">
-    <h2>مرحباً بك</h2>
+    <h2>انشاء هوية جديدة</h2>
     <input id="sName" placeholder="الاسم">
     <input id="sPhone" placeholder="رقم الجوال" type="number">
-    <input id="sPass" placeholder="رمز القفل 6 ارقام" type="password">
+    <input id="sPass1" placeholder="انشاء رمز الجوال 6 ارقام" type="password">
+    <input id="sPass2" placeholder="تأكيد الرمز" type="password">
     <button class="btn" onclick="setup()">بدء</button>
   </div>
 </div>
 
-<!-- شاشة القفل -->
 <div id="lockscreen" class="screen">
   <div class="lock-time" id="lockTime"></div>
   <div class="lock-date" id="lockDate"></div>
   <input id="lockPass" placeholder="ادخل الرمز" type="password" style="width:80%;margin:20px auto;display:block">
-  <label><input type="checkbox" id="faceid"> بصمة الوجه</label><br>
   <button class="btn" onclick="unlock()" style="width:80%;margin:15px auto">فتح</button>
 </div>
 
-<!-- الرئيسية -->
 <div id="home" class="screen">
   <div class="status"><span id="homeTime"></span><span>📶 🔋</span></div>
   <div class="app-grid">
     <div class="app" onclick="openScreen('calls')"><div class="app-icon">📞</div><span>الهاتف</span></div>
     <div class="app" onclick="openScreen('chat')"><div class="app-icon">💬</div><span>الرسائل</span></div>
     <div class="app" onclick="openScreen('bank')"><div class="app-icon">💳</div><span>EK Bank</span></div>
-    <div class="app" onclick="openScreen('reels')"><div class="app-icon">▶️</div><span>مقاطع</span></div>
-    <div class="app"><div class="app-icon">📷</div><span>الكاميرا</span></div>
-    <div class="app"><div class="app-icon">🖼️</div><span>الصور</span></div>
-    <div class="app"><div class="app-icon">EK</div><span>EK Telecom</span></div>
-    <div class="app"><div class="app-icon">X</div><span>X</span></div>
-  </div>
-  <div class="dock">
-    <div class="app-icon">⚙️</div>
-    <div class="app-icon">A</div>
-    <div class="app-icon">💬</div>
-    <div class="app-icon">📞</div>
+    <div class="app" onclick="openScreen('wallpaper')"><div class="app-icon">🖼️</div><span>الخلفيات</span></div>
   </div>
   <p style="text-align:center;opacity:0.7">رقمك: <span id="myNumber"></span></p>
 </div>
 
-<!-- المكالمات -->
+<div id="wallpaper" class="screen" style="background:#000">
+  <div class="topbar">اختيار الخلفية</div>
+  <div class="wallpaper-grid">
+    <div class="wall-item" style="background:url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400')" onclick="changeWallpaper('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800')"></div>
+    <div class="wall-item" style="background:url('https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=400')" onclick="changeWallpaper('https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800')"></div>
+    <div class="wall-item" style="background:url('https://images.unsplash.com/photo-1550745165-9bc0b252726c?w=400')" onclick="changeWallpaper('https://images.unsplash.com/photo-1550745165-9bc0b252726c?w=800')"></div>
+    <div class="wall-item" style="background:url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=400')" onclick="changeWallpaper('https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800')"></div>
+    <div class="wall-item" style="background:url('https://images.unsplash.com/photo-1500534314209-a63ee710b4fc?w=400')" onclick="changeWallpaper('https://images.unsplash.com/photo-1500534314209-a63ee710b4fc?w=800')"></div>
+    <div class="wall-item" style="background:url('https://images.unsplash.com/photo-1472214103451-9374bd1c798e?w=400')" onclick="changeWallpaper('https://images.unsplash.com/photo-1472214103451-9374bd1c798e?w=800')"></div>
+  </div>
+  <button class="btn" style="margin:15px" onclick="openScreen('home')">رجوع</button>
+</div>
+
 <div id="calls" class="screen" style="background:#000">
   <div class="topbar">المكالمات</div>
-  <div id="callLog"></div>
   <button class="btn" style="margin:15px" onclick="callUser()">+ اتصال برقم</button>
   <button class="btn" style="background:#2c2c2e" onclick="openScreen('home')">رجوع</button>
 </div>
 
-<!-- البنك -->
 <div id="bank" class="screen" style="background:#000">
   <div class="topbar">EK Bank</div>
   <div class="bank-card">
@@ -248,26 +228,12 @@ input{width:100%;padding:14px;margin:10px 0;background:#1c1c1e;border:none;borde
   <button class="btn" style="background:#2c2c2e" onclick="openScreen('home')">رجوع</button>
 </div>
 
-<!-- الرسائل -->
 <div id="chat" class="screen" style="background:#000">
   <div class="topbar">الرسائل</div>
   <div id="chatBox" style="height:550px;overflow:auto;padding:15px"></div>
   <div style="display:flex;gap:8px;padding:12px">
     <input id="msg" placeholder="رسالة..." style="flex:1">
     <button class="btn" style="width:80px" onclick="sendMsg()">إرسال</button>
-  </div>
-</div>
-
-<!-- المقاطع -->
-<div id="reels" class="screen">
-  <div class="reel-container">
-    <video id="reelVideo" class="reel-video" controls autoplay loop></video>
-    <p style="padding:15px" id="reelUser"></p>
-    <div class="reel-controls">
-      <button onclick="prevReel()">⬆️</button>
-      <button onclick="nextReel()">⬇️</button>
-    </div>
-    <button class="btn" style="margin:15px" onclick="openScreen('home')">خروج</button>
   </div>
 </div>
 
