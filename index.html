@@ -47,7 +47,7 @@
     
     if(name.length < 2){alert("الاسم قصير"); return}
     if(phone.length < 9){alert("الرقم غلط"); return}
-    if(pass1.length != 6 || !/^[0-9]+$/.test(pass1)){alert("الرمز لازم 6 ارقام"); return}
+    if(pass1.length != 4 || !/^[0-9]+$/.test(pass1)){alert("الرمز لازم 4 ارقام فقط"); return}
     if(pass1 != pass2){alert("الرمزين ما تطابقوا"); return}
     
     localStorage.setItem('myName', name);
@@ -312,8 +312,8 @@ input{width:100%;padding:14px;margin:10px 0;background:#1c1c1e;border:none;borde
     <p style="opacity:0.7;margin:10px 0">جوال جديد</p>
     <input id="sName" placeholder="الاسم الكامل">
     <input id="sPhone" placeholder="رقم الجوال" type="number">
-    <input id="sPass1" placeholder="انشاء رمز الجوال 6 ارقام" type="password" maxlength="6">
-    <input id="sPass2" placeholder="تأكيد الرمز" type="password" maxlength="6">
+    <input id="sPass1" placeholder="انشاء رمز 4 ارقام" type="password" maxlength="4" inputmode="numeric">
+    <input id="sPass2" placeholder="تأكيد الرمز" type="password" maxlength="4" inputmode="numeric">
     <button class="btn" onclick="setup()">بدء</button>
   </div>
 </div>
@@ -321,7 +321,7 @@ input{width:100%;padding:14px;margin:10px 0;background:#1c1c1e;border:none;borde
 <div id="lockscreen" class="screen">
   <div class="lock-time" id="lockTime"></div>
   <div class="lock-date" id="lockDate"></div>
-  <input id="lockPass" placeholder="ادخل الرمز" type="password" maxlength="6" style="width:80%;margin:20px auto;display:block">
+  <input id="lockPass" placeholder="ادخل الرمز" type="password" maxlength="4" inputmode="numeric" style="width:80%;margin:20px auto;display:block">
   <button class="btn" onclick="unlock()" style="width:80%;margin:15px auto">فتح</button>
 </div>
 
