@@ -7,7 +7,6 @@
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
 <script>
-  // الكود الحقي حقك
   const firebaseConfig = {
     apiKey: "AIzaSyAVbzqBEV_6u7D8cUHknHhBsRZiMg8jLO0",
     authDomain: "mansour-rp.firebaseapp.com",
@@ -24,6 +23,7 @@
     document.getElementById('home').style.display = 'none';
     document.getElementById('chat').style.display = 'none';
     document.getElementById('call').style.display = 'none';
+    document.getElementById('id').style.display = 'none';
     document.getElementById(id).style.display = 'block';
   }
   
@@ -53,12 +53,13 @@ body{background:#0a0a1a;color:#fff;font-family:Tahoma;margin:0}
 .apps{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:20px}
 .app{text-align:center;cursor:pointer}
 .icon{width:60px;height:60px;border-radius:18px;margin:auto;display:flex;align-items:center;justify-content:center;font-size:28px}
-#chat, #call{display:none}
+.screen{display:none}
 .topbar{padding:10px;background:#1a1a2e;margin:-20px -20px 10px}
 #chatBox{height:300px;overflow:auto;background:#000;padding:10px;border-radius:10px}
 .bubble{background:#1c1c2e;padding:10px;border-radius:15px;margin:8px 0}
 input{padding:10px;background:#222;border:none;border-radius:10px;color:#fff}
 .btn{padding:10px 15px;background:#3b82f6;border:none;border-radius:10px;color:#fff;cursor:pointer}
+.idcard{background:linear-gradient(135deg,#3b82f6,#1d4ed8);padding:20px;border-radius:20px;margin:20px 0}
 </style>
 </head>
 <body>
@@ -67,7 +68,7 @@ input{padding:10px;background:#222;border:none;border-radius:10px;color:#fff}
   <div class="header"><p>MOBILE ROLEPLAY SYSTEM</p><h1>MANSOUR</h1></div>
   <div class="welcome"><p>WELCOME BACK</p><h2>مرحباً بك في Mansour RP</h2></div>
   <div class="apps">
-    <div class="app" onclick="alert('قريبا')"><div class="icon" style="background:#a855f7">📱</div><span>هويتي</span></div>
+    <div class="app" onclick="openScreen('id')"><div class="icon" style="background:#a855f7">📱</div><span>هويتي</span></div>
     <div class="app" onclick="alert('قريبا')"><div class="icon" style="background:#14b8a6">👤</div><span>الأسماء</span></div>
     <div class="app" onclick="openScreen('chat')"><div class="icon" style="background:#3b82f6">✉️</div><span>الرسائل</span></div>
     <div class="app" onclick="openScreen('call')"><div class="icon" style="background:#22c55e">☎️</div><span>الاتصال</span></div>
@@ -78,7 +79,18 @@ input{padding:10px;background:#222;border:none;border-radius:10px;color:#fff}
   </div>
 </div>
 
-<div id="chat">
+<div id="id" class="screen">
+  <div class="topbar"><button class="btn" onclick="openScreen('home')">← رجوع</button></div>
+  <h3 style="text-align:center">هويتي</h3>
+  <div class="idcard">
+    <h2>الاسم: منصور</h2>
+    <p>الرقم المدني: 1001</p>
+    <p>الوظيفة: مواطن</p>
+    <p>المدينة: Mansour RP</p>
+  </div>
+</div>
+
+<div id="chat" class="screen">
   <div class="topbar"><button class="btn" onclick="openScreen('home')">← رجوع</button></div>
   <h3 style="text-align:center">الرسائل</h3>
   <div id="chatBox"></div>
@@ -89,7 +101,7 @@ input{padding:10px;background:#222;border:none;border-radius:10px;color:#fff}
   </div>
 </div>
 
-<div id="call">
+<div id="call" class="screen">
   <div class="topbar"><button class="btn" onclick="openScreen('home')">← رجوع</button></div>
   <h3 style="text-align:center">الاتصال</h3>
   <div style="padding:10px"><span>الشرطة - 911</span> <button class="btn" onclick="alert('جاري الاتصال...')">اتصال</button></div>
