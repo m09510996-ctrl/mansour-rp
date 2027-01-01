@@ -29,6 +29,7 @@
   let myRank = localStorage.getItem('myRank') || "مستجد";
   let myID = localStorage.getItem('myID') || "0000";
   let lastRadioCode = localStorage.getItem('lastRadioCode') || "";
+  let callListener = null;
 
   const ranks = ["مستجد","جندي","جندي اول","عريف","وكيل رقيب","رقيب","رقيب اول","رئيس رقباء","ملازم","ملازم اول","نقيب","رائد","مقدم","عقيد","عميد","لواء","قائد الشرطة"];
   const gangRanks = ["عضو","محارب","نائب الزعيم","زعيم العصابة"];
@@ -52,6 +53,7 @@
       document.getElementById('radioCode').value = lastRadioCode;
       showSpecialApps();
       loadAll();
+      listenForCalls();
     }
   }
 
@@ -84,17 +86,30 @@
     localStorage.setItem('lastPay', new Date().toDateString());
     
     if(job.indexOf('شرطي') != -1){
-      localStorage.setItem('myRank', 'قائد الشرطة');
-      myRank = 'قائد الشرطة';
-      alert("🎖️ انت اول شرطي! تم تعيينك قائد الشرطة");
+      db.collection("users").where("job", "==", "شرطي").where("rank", "==", "قائد الشرطة").get().then(function(snap){
+        if(snap.empty){
+          localStorage.setItem('myRank', 'قائد الشرطة');
+          myRank = 'قائد الشرطة';
+          alert("🎖️ انت اول شرطي! تم تعيينك قائد الشرطة");
+        } else {
+          localStorage.setItem('myRank', 'مستجد');
+          myRank = 'مستجد';
+          alert("✅ تم تسجيلك كـ مستجد");
+        }
+        finishSetup(name, phone, job, id);
+      });
     } else if(job.indexOf('عصابة') != -1){
       localStorage.setItem('myRank', 'عضو');
       myRank = 'عضو';
+      finishSetup(name, phone, job, id);
     } else {
       localStorage.setItem('myRank', 'مواطن');
       myRank = 'مواطن';
+      finishSetup(name, phone, job, id);
     }
-    
+  }
+
+  function finishSetup(name, phone, job, id){
     db.collection("users").add({name:name, phone:phone, job:job, id:id, rank:myRank});
     
     myName=name; myPhone=phone; myJob=job; myID=id;
@@ -108,8 +123,41 @@
     document.getElementById('phoneID').innerText = id;
     document.getElementById('phoneNumber').innerText = phone;
     showSpecialApps();
-    alert("مرحباً " + name + "! رقمك: " + id);
     loadAll();
+    listenForCalls();
+  }
+
+  function listenForCalls(){
+    if(callListener) callListener();
+    callListener = db.collection("calls").where("to", "==", myPhone).where("status", "==", "calling")
+    .onSnapshot(function(snap){
+      snap.forEach(function(doc){
+        var c = doc.data();
+        if(confirm("📞 اتصال وارد من: " + c.fromName + "\nرقمه: " + c.from + "\n\nرد؟")){
+          db.collection("calls").doc(doc.id).update({status:"answered"});
+          alert("تم الرد");
+        } else {
+          db.collection("calls").doc(doc.id).delete();
+        }
+      })
+    });
+
+    db.collection("notifications").where("to", "==", myID).onSnapshot(function(snap){
+      snap.forEach(function(doc){
+        var n = doc.data();
+        if(n.type == "hired"){
+          alert("🎉 مبروك! تم توظيفك في الشرطة برتبة: " + n.rank);
+          localStorage.setItem('myJob', 'شرطي');
+          localStorage.setItem('myRank', n.rank);
+          myJob = 'شرطي';
+          myRank = n.rank;
+          document.getElementById('myJob').innerText = 'شرطي';
+          document.getElementById('myRank').innerText = n.rank;
+          showSpecialApps();
+          db.collection("notifications").doc(doc.id).delete();
+        }
+      })
+    });
   }
 
   function showSpecialApps(){
@@ -130,39 +178,6 @@
   function loadAll(){
     loadBank(); loadContacts(); loadWanted(); loadMessages(); loadRadio();
     updateJobInfo();
-    
-    // استقبال المكالمات
-    db.collection("calls").where("to", "==", myPhone).onSnapshot(function(snap){
-      snap.forEach(function(doc){
-        var c = doc.data();
-        if(c.status == "calling"){
-          if(confirm("📞 اتصال وارد من: " + c.fromName + "\nرقمه: " + c.from)){
-            db.collection("calls").doc(doc.id).update({status:"answered"});
-            alert("تم الرد على المكالمة");
-          } else {
-            db.collection("calls").doc(doc.id).delete();
-          }
-        }
-      })
-    });
-
-    // استقبال اشعار التوظيف
-    db.collection("notifications").where("to", "==", myID).onSnapshot(function(snap){
-      snap.forEach(function(doc){
-        var n = doc.data();
-        if(n.type == "hired"){
-          alert("🎉 مبروك! تم توظيفك في الشرطة برتبة: " + n.rank);
-          localStorage.setItem('myJob', 'شرطي');
-          localStorage.setItem('myRank', n.rank);
-          myJob = 'شرطي';
-          myRank = n.rank;
-          document.getElementById('myJob').innerText = 'شرطي';
-          document.getElementById('myRank').innerText = n.rank;
-          showSpecialApps();
-          db.collection("notifications").doc(doc.id).delete();
-        }
-      })
-    });
   }
 
   function paySalary(){
@@ -261,7 +276,6 @@
     });
   }
 
-  // الرسائل
   function loadMessages(){
     db.collection("messages").orderBy("time", "desc").onSnapshot(function(snap){
       var box = document.getElementById("messagesList"); box.innerHTML = "";
@@ -312,7 +326,6 @@
     document.getElementById('balance').innerText = money + " ريال";
   }
 
-  // الاتصال
   function callUser(){
     var name = prompt("اسم الشخص:");
     var num = prompt("رقمه:");
@@ -342,7 +355,6 @@
     alert("📞 جاري الاتصال");
   }
 
-  // التوظيف
   function hireOfficer(){
     if(myRank != "قائد الشرطة"){alert("⚠️ فقط قائد الشرطة يقدر يوظف"); return}
     var id = document.getElementById('hireID').value;
@@ -353,7 +365,6 @@
       if(snap.empty){alert("الهوية غير موجودة"); return}
       snap.forEach(function(doc){
         var userData = doc.data();
-        // نرسل اشعار للشخص
         db.collection("notifications").add({
           to: id,
           type: "hired",
