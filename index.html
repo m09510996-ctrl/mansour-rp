@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>EK iPhone Pro</title>
+<title>EK iPhone Police</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
@@ -23,7 +23,22 @@
   let myPhone = localStorage.getItem('myPhone');
   let myName = localStorage.getItem('myName');
   let myJob = localStorage.getItem('myJob') || "عاطل";
-  let myRank = localStorage.getItem('myRank') || "مجند";
+  let myRank = localStorage.getItem('myRank') || "مستجد";
+  let myID = localStorage.getItem('myID') || "0000";
+
+  const ranks = ["مستجد","جندي","جندي اول","عريف","وكيل رقيب","رقيب","رقيب اول","رئيس رقباء","ملازم","ملازم اول","نقيب","رائد","مقدم","عقيد","عميد","لواء","قائد الشرطة"];
+  
+  const rankFeatures = {
+    "ملازم": "يمكنك اضافة مطلوبين",
+    "ملازم اول": "يمكنك اضافة مطلوبين + تسديد مخالفات",
+    "نقيب": "كل اللي فوق + ترقية للرتب الصغيرة",
+    "رائد": "كل اللي فوق + ادارة السيستم",
+    "مقدم": "كل اللي فوق + طرد من الخدمة",
+    "عقيد": "كل اللي فوق + تعيين قادة",
+    "عميد": "كل اللي فوق + صلاحيات كاملة",
+    "لواء": "كل اللي فوق + نائب القائد",
+    "قائد الشرطة": "كل الصلاحيات + ترقية اي شخص"
+  };
 
   window.onload = function(){
     updateClock(); setInterval(updateClock,1000);
@@ -37,9 +52,15 @@
       document.getElementById('myNumber').innerText = myPhone;
       document.getElementById('myJob').innerText = myJob;
       document.getElementById('myRank').innerText = myRank;
+      document.getElementById('myID').innerText = myID;
+      document.getElementById('myFeatures').innerText = rankFeatures[myRank] || "لا توجد مميزات";
       showPoliceApps();
       loadAll();
     }
+  }
+
+  function generateID(){
+    return Math.floor(1000 + Math.random() * 9000);
   }
 
   function checkDailySalary(){
@@ -60,26 +81,31 @@
     if(phone.length < 9){alert("دخل رقم صحيح"); return}
     if(job.length < 2){alert("دخل الوظيفة"); return}
     
+    let id = generateID();
+    
     localStorage.setItem('myName', name);
     localStorage.setItem('myPhone', phone);
     localStorage.setItem('myJob', job);
+    localStorage.setItem('myID', id);
     localStorage.setItem('money', '50000');
     localStorage.setItem('battery', '100');
     localStorage.setItem('lastPay', new Date().toDateString());
     
     if(job.toLowerCase().includes('شرطي') || job.toLowerCase().includes('police')){
-      localStorage.setItem('myRank', 'مجند');
-      myRank = 'مجند';
+      localStorage.setItem('myRank', 'مستجد');
+      myRank = 'مستجد';
     }
     
-    myName=name; myPhone=phone; myJob=job;
+    myName=name; myPhone=phone; myJob=job; myID=id;
     document.getElementById('setup').style.display = 'none';
     document.getElementById('home').style.display = 'block';
     document.getElementById('myNumber').innerText = phone;
     document.getElementById('myJob').innerText = job;
     document.getElementById('myRank').innerText = myRank;
+    document.getElementById('myID').innerText = id;
+    document.getElementById('myFeatures').innerText = rankFeatures[myRank] || "لا توجد مميزات";
     showPoliceApps();
-    showNotification("مرحباً " + name + "! وظيفتك: " + job);
+    showNotification("مرحباً " + name + "! رقمك العسكري: " + id);
     loadAll();
   }
 
@@ -87,14 +113,16 @@
     if(myJob.toLowerCase().includes('شرطي') || myJob.toLowerCase().includes('police')){
       document.getElementById('policeApps').style.display = 'grid';
       document.getElementById('rankInfo').style.display = 'block';
+      document.getElementById('idInfo').style.display = 'block';
     } else {
       document.getElementById('policeApps').style.display = 'none';
       document.getElementById('rankInfo').style.display = 'none';
+      document.getElementById('idInfo').style.display = 'none';
     }
   }
 
   function loadAll(){
-    loadBank(); loadTweets(); loadContacts(); loadHouses(); loadCars(); loadWanted(); loadFines(); loadMessages(); loadRadio();
+    loadBank(); loadContacts(); loadWanted(); loadMessages(); loadRadio();
     updateJobInfo();
     db.collection("calls").onSnapshot(snap=>{
       snap.forEach(doc=>{
@@ -110,16 +138,20 @@
   }
 
   function paySalary(){
-    let salary = myJob.toLowerCase().includes('شرطي') ? 2000 : 1000;
+    let rankIndex = ranks.indexOf(myRank);
+    let salary = 1000 + (rankIndex * 200);
+    if(!myJob.toLowerCase().includes('شرطي')) salary = 1000;
     let money = parseInt(localStorage.getItem('money')) + salary;
     localStorage.setItem('money', money);
     loadBank();
-    showNotification("💰 تم ايداع راتبك اليومي: " + salary.toLocaleString() + " ريال");
+    showNotification("💰 تم ايداع راتبك: " + salary.toLocaleString() + " ريال");
   }
 
   function updateJobInfo(){
-    let salary = myJob.toLowerCase().includes('شرطي') ? "2,000" : "1,000";
-    document.getElementById('jobSalary').innerText = salary + " ريال / كل يوم";
+    let rankIndex = ranks.indexOf(myRank);
+    let salary = 1000 + (rankIndex * 200);
+    if(!myJob.toLowerCase().includes('شرطي')) salary = 1000;
+    document.getElementById('jobSalary').innerText = salary.toLocaleString() + " ريال / كل يوم";
   }
 
   function updateClock(){
@@ -157,18 +189,33 @@
       myJob = newJob;
       showPoliceApps();
       updateJobInfo();
-      showNotification("✅ تم تغيير الوظيفة الى: " + newJob);
+      showNotification("✅ تم تغيير الوظيفة");
     }
   }
 
-  function promoteRank(){
-    let ranks = ["مجند","عريف","رقيب","رقيب اول","وكيل رقيب","ملازم","نقيب","رائد","مقدم","عقيد","عميد","لواء"];
-    let current = ranks.indexOf(myRank);
-    if(current < ranks.length - 1){
-      myRank = ranks[current + 1];
-      localStorage.setItem('myRank', myRank);
-      document.getElementById('myRank').innerText = myRank;
-      showNotification("🎖️ تمت ترقيتك الى: " + myRank);
+  function showRankList(){
+    let list = "الرتب المتاحة:\n";
+    ranks.forEach((r,i)=> list += `${i+1}. ${r}\n`);
+    alert(list);
+  }
+
+  function promoteOther(){
+    if(myRank != "قائد الشرطة"){alert("فقط قائد الشرطة يقدر يرقي"); return}
+    let id = prompt("ادخل رقم الهوية العسكرية 4 ارقام:");
+    let rankNum = prompt("رقم الرتبة الجديدة من 1 الى 17:");
+    db.collection("users").where("id", "==", id).get().then(snap=>{
+      snap.forEach(doc=>{
+        db.collection("users").doc(doc.id).update({rank: ranks[rankNum-1]});
+        showNotification("✅ تم ترقية " + doc.data().name + " الى " + ranks[rankNum-1]);
+      })
+    });
+  }
+
+  function formatDevice(){
+    if(confirm("⚠️ متأكد تبي تفرمت الجهاز؟ كل شي بينحذف!")){
+      localStorage.clear();
+      location.reload();
+      showNotification("✅ تمت اعادة ضبط المصنع");
     }
   }
 
@@ -177,35 +224,15 @@
       let box = document.getElementById("radioFeed"); box.innerHTML = "";
       snap.forEach(doc => {
         let r = doc.data();
-        box.innerHTML += `<div class="radio-msg"><b>[${r.code}] ${r.name}</b><p>${r.text}</p></div>`;
+        box.innerHTML += `<div class="radio-msg"><b>[${r.code}] ${r.rank} ${r.name} - ${r.id}</b><p>${r.text}</p></div>`;
       });
     });
   }
   function sendRadio(){
-    let code = prompt("كود البلاغ: 10-4 = تمام, 10-20 = موقعك, 10-99 = مطلوب");
+    let code = prompt("كود البلاغ: 10.4 تمام | 10.20 الموقع | 10.99 مطلوب");
     let text = prompt("البلاغ:");
     if(!text.trim())return;
-    db.collection("radio").add({text:text, code:code, name:myName, rank:myRank, time: firebase.firestore.FieldValue.serverTimestamp()});
-  }
-
-  function loadMessages(){
-    db.collection("messages").orderBy("time", "desc").onSnapshot(snap=>{
-      let box = document.getElementById("messagesList"); box.innerHTML = "";
-      snap.forEach(doc => {
-        let m = doc.data();
-        if(m.to == myPhone || m.from == myPhone){
-          let me = m.from == myPhone ? "me" : "other";
-          box.innerHTML += `<div class="msg ${me}"><b>${m.name}</b><p>${m.text}</p></div>`;
-        }
-      });
-    });
-  }
-  function sendMessage(){
-    let to = prompt("رقم المستلم:");
-    let text = prompt("الرسالة:");
-    if(!text.trim())return;
-    db.collection("messages").add({text:text, name:myName, from:myPhone, to:to, time: firebase.firestore.FieldValue.serverTimestamp()});
-    showNotification("✅ تم ارسال الرسالة");
+    db.collection("radio").add({text:text, code:code, name:myName, rank:myRank, id:myID, time: firebase.firestore.FieldValue.serverTimestamp()});
   }
 
   function loadWanted(){
@@ -218,6 +245,7 @@
     })
   }
   function addWanted(){
+    if(ranks.indexOf(myRank) < 8){alert("تحتاج رتبة ملازم على الاقل"); return}
     let name = prompt("اسم المطلوب:");
     let crime = prompt("التهمة:");
     let amount = parseInt(prompt("المكافأة:"));
@@ -228,22 +256,12 @@
     localStorage.setItem('money', money);
     db.collection("wanted").doc(id).delete();
     loadBank();
-    showNotification("✅ تم القبض + 5,000 ريال مكافأة");
+    showNotification("✅ تم القبض + 5,000 ريال");
   }
 
   function loadBank(){
     let money = parseInt(localStorage.getItem('money')) || 0;
     document.getElementById('balance').innerText = money.toLocaleString() + " ريال";
-  }
-  function sendTransfer(){
-    let to = prompt("رقم المستلم:");
-    let amount = parseInt(prompt("المبلغ:"));
-    let money = parseInt(localStorage.getItem('money'));
-    if(amount <= money){
-      money -= amount; localStorage.setItem('money',money); 
-      loadBank(); 
-      showNotification("✅ تم تحويل " + amount.toLocaleString() + " ريال");
-    }
   }
 
   function callUser(){
@@ -283,6 +301,7 @@ body{background:#000}
 .setup-box{background:rgba(255,255,255,0.1);margin:20px;padding:30px;border-radius:30px}
 input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;border-radius:18px;color:#fff;font-size:17px}
 .btn{width:100%;padding:16px;background:#2563eb;border:none;border-radius:22px;color:#fff;font-size:17px;font-weight:600;margin-top:15px;cursor:pointer}
+.btn-danger{background:#dc2626}
 
 #home{background:transparent}
 .status{padding:15px 30px;display:flex;justify-content:space-between;font-weight:600;font-size:15px;color:#fff;text-shadow:0 2px 8px #000}
@@ -295,7 +314,7 @@ input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;borde
 .dock{background:rgba(255,255,255,0.15);backdrop-filter:blur(30px);margin:15px;border-radius:25px;padding:14px;display:flex;justify-content:space-around}
 
 .notifications{position:absolute;top:50px;left:20px;right:20px;z-index:200}
-.notification{background:rgba(30,58,138,0.9);backdrop-filter:blur(20px);padding:15px;border-radius:15px;margin:8px 0;color:#fff;animation:slideDown 0.3s}
+.notification{background:rgba(30,58,138,0.9);backdrop-filter:blur(20px);padding:15px;border-radius:15px;margin:8px 0;color:#fff}
 
 .app-screen{display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.95);z-index:50}
 .topbar{padding:18px;text-align:center;font-size:19px;background:rgba(30,58,138,0.6);backdrop-filter:blur(20px);font-weight:600;position:relative}
@@ -306,6 +325,8 @@ input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;borde
 .msg.me{background:#2563eb;margin-left:auto}
 .msg.other{background:#374151}
 .radio-msg{background:rgba(30,58,138,0.8);padding:15px;margin:12px;border-radius:15px;border-left:4px solid #3b82f6}
+.radio-btn{width:80px;height:80px;border-radius:50%;background:#dc2626;display:flex;align-items:center;justify-content:center;font-size:40px;margin:20px auto;cursor:pointer}
+.setting-item{background:rgba(28,28,30,0.9);padding:18px;margin:12px;border-radius:18px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -320,7 +341,7 @@ input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;borde
     <input id="sName" placeholder="الاسم الكامل">
     <input id="sPhone" placeholder="رقم الجوال" type="number">
     <input id="sJob" placeholder="اكتب وظيفتك: شرطي / مواطن / عصابة">
-    <p style="font-size:12px;opacity:0.7">الراتب: 1000 ريال كل يوم - الشرطة 2000</p>
+    <p style="font-size:12px;opacity:0.7">يتم انشاء رقم هوية عسكرية 4 ارقام تلقائي</p>
     <button class="btn" onclick="setup()">بدء</button>
   </div>
 </div>
@@ -330,6 +351,7 @@ input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;borde
   
   <div class="job-info">
     <p>الوظيفة: <b id="myJob"></b></p>
+    <p id="idInfo" style="font-size:12px;display:none">الهوية: <b id="myID"></b></p>
     <p id="rankInfo" style="font-size:12px;display:none">الرتبة: <b id="myRank"></b></p>
     <p style="font-size:12px;opacity:0.8" id="jobSalary"></p>
   </div>
@@ -340,13 +362,15 @@ input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;borde
     <div class="app" onclick="openApp('contacts')"><div class="app-icon" style="background:#ff9500">👤</div><span>الأسماء</span></div>
     <div class="app" onclick="openApp('bank')"><div class="app-icon" style="background:#007aff">💳</div><span>البنك</span></div>
     <div class="app" onclick="openApp('job')"><div class="app-icon" style="background:#af52de">💼</div><span>الوظيفة</span></div>
-    <div class="app" onclick="openApp('radio')"><div class="app-icon" style="background:#ff3b30">📻</div><span>الراديو</span></div>
+    <div class="app" onclick="openApp('radio')"><div class="app-icon" style="background:#dc2626">📻</div><span>الراديو</span></div>
+    <div class="app" onclick="openApp('settings')"><div class="app-icon" style="background:#8e8e93">⚙️</div><span>الاعدادات</span></div>
   </div>
 
   <div id="policeApps" class="police-grid">
     <div class="app" onclick="openApp('wanted')"><div class="app-icon" style="background:#dc2626">🚨</div><span>المطلوبين</span></div>
-    <div class="app" onclick="promoteRank()"><div class="app-icon" style="background:#f59e0b">🎖️</div><span>الترقية</span></div>
+    <div class="app" onclick="showRankList()"><div class="app-icon" style="background:#f59e0b">🎖️</div><span>الرتب</span></div>
     <div class="app" onclick="openApp('system')"><div class="app-icon" style="background:#2563eb">💻</div><span>سيستم الشرطة</span></div>
+    <div class="app" onclick="promoteOther()"><div class="app-icon" style="background:#059669">⬆️</div><span>ترقية</span></div>
   </div>
   
   <div class="dock">
@@ -358,25 +382,40 @@ input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;borde
   <p style="text-align:center;opacity:0.8;margin-top:15px;color:#fff">رقمك: <span id="myNumber"></span></p>
 </div>
 
+<div id="settings" class="app-screen">
+  <div class="topbar"><span class="back-btn" onclick="closeApp('settings')">←</span> الاعدادات</div>
+  <div style="padding:20px">
+    <div class="setting-item">
+      <h3>المعلومات</h3>
+      <p>الاسم: <span id="setName"></span></p>
+      <p>الرقم: <span id="setPhone"></span></p>
+      <p>الهوية: <span id="setID"></span></p>
+    </div>
+    <button class="btn btn-danger" onclick="formatDevice()">🗑️ اعادة ضبط المصنع</button>
+  </div>
+</div>
+
 <div id="radio" class="app-screen">
   <div class="topbar"><span class="back-btn" onclick="closeApp('radio')">←</span> راديو الشرطة</div>
-  <div id="radioFeed" style="height:600px;overflow:auto;padding:20px"></div>
-  <button class="btn" style="margin:20px" onclick="sendRadio()">+ ارسال بلاغ</button>
+  <div class="radio-btn" onclick="sendRadio()">📻</div>
+  <div id="radioFeed" style="height:500px;overflow:auto;padding:20px"></div>
 </div>
 
 <div id="system" class="app-screen">
   <div class="topbar"><span class="back-btn" onclick="closeApp('system')">←</span> سيستم الشرطة</div>
   <div style="padding:20px">
     <h3>مركز القيادة</h3>
-    <p>هنا تقدر تدير العمليات</p>
+    <p>مميزات رتبتك: <span id="myFeatures"></span></p>
+    <button class="btn" onclick="showRankList()">عرض كل الرتب</button>
   </div>
 </div>
 
 <div id="job" class="app-screen">
   <div class="topbar"><span class="back-btn" onclick="closeApp('job')">←</span> الوظيفة</div>
   <div style="padding:20px">
-    <h3>وظيفتك الحالية: <span id="myJob2"></span></h3>
-    <p style="opacity:0.8">الراتب: <span id="jobSalary2"></span> ريال كل يوم</p>
+    <h3>وظيفتك: <span id="myJob2"></span></h3>
+    <p>الهوية: <span id="myID2"></span></p>
+    <p>الرتبة: <span id="myRank2"></span></p>
     <button class="btn" onclick="changeJob()">تغيير الوظيفة</button>
   </div>
 </div>
@@ -384,13 +423,12 @@ input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;borde
 <div id="wanted" class="app-screen">
   <div class="topbar"><span class="back-btn" onclick="closeApp('wanted')">←</span> المطلوبين</div>
   <button class="btn" style="margin:20px" onclick="addWanted()">+ اضافة مطلوب</button>
-  <div id="wantedList" style="padding:20px"></div>
+  < <div id="wantedList" style="padding:20px"></div>
 </div>
 
 <div id="messages" class="app-screen">
   <div class="topbar"><span class="back-btn" onclick="closeApp('messages')">←</span> الرسائل</div>
   <div id="messagesList" style="height:600px;overflow:auto;padding:20px"></div>
-  <button class="btn" style="margin:20px" onclick="sendMessage()">+ رسالة جديدة</button>
 </div>
 
 <div id="phone" class="app-screen">
@@ -410,7 +448,6 @@ input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;borde
     <p>الرصيد المتاح</p>
     <h2 id="balance"></h2>
   </div>
-  <button class="btn" style="margin:20px" onclick="sendTransfer()">تحويل اموال</button>
 </div>
 
 </div>
