@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>EK iPhone RP</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
@@ -22,9 +22,11 @@
   let myID = localStorage.getItem('myID') || "0000";
 
   const ranks = ["مستجد","جندي","جندي اول","عريف","وكيل رقيب","رقيب","رقيب اول","رئيس رقباء","ملازم","ملازم اول","نقيب","رائد","مقدم","عقيد","عميد","لواء","قائد الشرطة"];
+  const gangRanks = ["عضو","محارب","نائب الزعيم","زعيم العصابة"];
 
   window.onload = function(){
-    updateClock();
+    updateClock(); setInterval(updateClock,1000);
+    setInterval(paySalary, 60000); // كل دقيقة راتب للتجربة
     if(!myPhone){
       document.getElementById('setup').style.display = 'block';
     } else {
@@ -42,6 +44,7 @@
     let job = document.getElementById('sJob').value;
     
     if(name == "" || phone == "" || job == ""){alert("عبي كل الخانات"); return}
+    if(phone.length < 9){alert("الرقم غلط"); return}
     
     let id = generateID();
     
@@ -55,7 +58,7 @@
       db.collection("users").where("rank", "==", "قائد الشرطة").get().then(function(snap){
         if(snap.empty){
           localStorage.setItem('myRank', 'قائد الشرطة');
-          alert("🎖️ انت قائد الشرطة");
+          alert("🎖️ مبروك! انت اول شرطي = قائد الشرطة");
         } else {
           localStorage.setItem('myRank', 'مستجد');
           alert("✅ تم تسجيلك كـ مستجد");
@@ -63,7 +66,7 @@
         saveAndGo(name, phone, job, id);
       });
     } else if(job == "مجرم"){
-      localStorage.setItem('myRank', 'عضو عصابة');
+      localStorage.setItem('myRank', 'عضو');
       saveAndGo(name, phone, job, id);
     } else {
       localStorage.setItem('myRank', 'مواطن');
@@ -88,20 +91,27 @@
     document.getElementById('phoneName').innerText = myName;
     document.getElementById('phoneID').innerText = myID;
     document.getElementById('phoneNumber').innerText = myPhone;
+    
+    document.getElementById('policeApps').style.display = 'none';
+    document.getElementById('gangApps').style.display = 'none';
     if(myJob == "شرطي"){
       document.getElementById('policeApps').style.display = 'grid';
+    }
+    if(myJob == "مجرم"){
+      document.getElementById('gangApps').style.display = 'grid';
     }
   }
 
   function loadAll(){
-    loadBank(); loadMessages(); loadRadio(); loadWanted();
+    loadBank(); loadMessages(); loadRadio(); loadWanted(); loadContacts();
     db.collection("calls").where("to", "==", myPhone).onSnapshot(function(snap){
       snap.forEach(function(doc){
         var c = doc.data();
         if(c.status == "calling"){
-          if(confirm("📞 اتصال وارد من: " + c.fromName)){
+          if(confirm("📞 اتصال وارد من: " + c.fromName + "\nرقمه: " + c.from)){
             db.collection("calls").doc(doc.id).delete();
-            alert("تم الرد");
+          } else {
+            db.collection("calls").doc(doc.id).delete();
           }
         }
       })
@@ -111,7 +121,15 @@
   function updateClock(){
     let now = new Date();
     document.getElementById('homeTime').innerText = now.getHours() + ":" + (now.getMinutes()<10?'0':'') + now.getMinutes();
-    setTimeout(updateClock, 1000);
+  }
+
+  function paySalary(){
+    let salary = 500;
+    if(myJob == "شرطي"){ salary = 500 + (ranks.indexOf(myRank) * 50) }
+    if(myJob == "مجرم"){ salary = 800 }
+    let money = parseInt(localStorage.getItem('money')) + salary;
+    localStorage.setItem('money', money);
+    loadBank();
   }
 
   function openApp(app){
@@ -122,18 +140,20 @@
     document.getElementById(app).style.display = 'none';
   }
 
+  // الاتصال
   function callUser(){
-    let num = prompt("رقم الشخص:");
+    let num = prompt("ادخل رقم الشخص:");
     if(num) db.collection("calls").add({to:num, from:myPhone, fromName:myName, status:"calling"});
   }
 
+  // الرسائل
   function sendMessage(){
     let to = prompt("رقم المستلم:");
-    let text = prompt("الرسالة:");
+    let text = prompt("اكتب الرسالة:");
     if(text) db.collection("messages").add({text:text, name:myName, from:myPhone, to:to, time:Date.now()});
   }
   function loadMessages(){
-    db.collection("messages").orderBy("time","desc").onSnapshot(function(snap){
+    db.collection("messages").orderBy("time","desc").limit(50).onSnapshot(function(snap){
       let box = document.getElementById("messagesList"); box.innerHTML = "";
       snap.forEach(function(doc){
         let m = doc.data();
@@ -145,86 +165,131 @@
     });
   }
 
-  function loadRadio(){
-    db.collection("radio").orderBy("time","desc").onSnapshot(function(snap){
-      let box = document.getElementById("radioFeed"); box.innerHTML = "";
-      snap.forEach(function(doc){
-        let r = doc.data();
-        box.innerHTML += '<div class="radio-msg"><b>['+r.code+'] '+r.rank+' '+r.name+'</b><p>تم الارسال</p></div>';
-      });
-    });
-  }
+  // الراديو الواقعي
   function sendRadio(){
     let code = document.getElementById('radioCode').value;
     if(code == ""){alert("اكتب رقم الموجه"); return}
-    db.collection("radio").add({code:code, name:myName, rank:myRank, time:Date.now()});
+    db.collection("radio").add({code:code, name:myName, rank:myRank, id:myID, time:Date.now()});
     document.getElementById('radioCode').value = "";
   }
+  function loadRadio(){
+    db.collection("radio").orderBy("time","desc").limit(30).onSnapshot(function(snap){
+      let box = document.getElementById("radioFeed"); box.innerHTML = "";
+      snap.forEach(function(doc){
+        let r = doc.data();
+        box.innerHTML += '<div class="radio-msg"><b>['+r.code+'] '+r.rank+' '+r.name+' - '+r.id+'</b></div>';
+      });
+    });
+  }
 
+  // المطلوبين
   function loadWanted(){
     db.collection("wanted").orderBy("time","desc").onSnapshot(function(snap){
       let box = document.getElementById('wantedList'); box.innerHTML = "";
       snap.forEach(function(doc){
         let w = doc.data();
-        box.innerHTML += '<div class="item"><span>🚨 '+w.name+'<br><small>'+w.crime+'</small></span><button onclick="arrest(\''+doc.id+'\')">القبض</button></div>'
+        box.innerHTML += '<div class="item"><div><b>🚨 '+w.name+'</b><br><small>'+w.crime+' - مكافأة: '+w.reward+' ريال</small></div><button class="btn-small" onclick="arrest(\''+doc.id+'\')">القبض</button></div>'
       })
     })
   }
   function addWanted(){
-    if(ranks.indexOf(myRank) < 8){alert("تحتاج ملازم وفوق"); return}
+    if(ranks.indexOf(myRank) < 8){alert("لازم رتبة ملازم وفوق"); return}
     let name = prompt("اسم المطلوب:");
     let crime = prompt("التهمة:");
-    db.collection("wanted").add({name:name, crime:crime, time:Date.now()});
+    let reward = prompt("المكافأة:");
+    db.collection("wanted").add({name:name, crime:crime, reward:reward, time:Date.now()});
   }
   function arrest(id){
+    let money = parseInt(localStorage.getItem('money')) + 5000;
+    localStorage.setItem('money', money);
     db.collection("wanted").doc(id).delete();
-    alert("✅ تم القبض");
+    alert("✅ تم القبض! +5000 ريال");
+    loadBank();
   }
 
-  function loadBank(){
-    document.getElementById('balance').innerText = localStorage.getItem('money') + " ريال";
-  }
-
-  function changeJob(){
-    alert("لا تقدر تغير الوظيفة");
-  }
-
+  // التوظيف والترقية
   function hireOfficer(){
     if(myRank != "قائد الشرطة"){alert("فقط القائد"); return}
     let id = prompt("رقم هوية العسكري:");
-    let rank = prompt("الرتبة:");
+    let rank = prompt("اختر الرتبة:");
     db.collection("notifications").add({to:id, type:"hired", rank:rank});
-    alert("تم ارسال التوظيف");
+    alert("تم ارسال طلب التوظيف");
+  }
+  function promoteOfficer(){
+    if(myRank != "قائد الشرطة"){alert("فقط القائد"); return}
+    let id = prompt("رقم هوية العسكري:");
+    let rankIndex = prompt("رقم الرتبة الجديدة 0-16:");
+    db.collection("users").where("id","==",id).get().then(snap=>{
+      snap.forEach(doc=>{
+        db.collection("users").doc(doc.id).update({rank:ranks[rankIndex]});
+        alert("تمت الترقية");
+      })
+    })
+  }
+
+  // تغيير الوظيفة
+  function changeJob(){
+    let job = prompt("الوظيفة الجديدة: شرطي / مجرم / مواطن");
+    if(job){
+      localStorage.setItem('myJob', job);
+      localStorage.setItem('myRank', job=="شرطي"?"مستجد":job=="مجرم"?"عضو":"مواطن");
+      myJob = job; myRank = localStorage.getItem('myRank');
+      updateUI();
+      alert("تم تغيير الوظيفة");
+    }
+  }
+
+  function loadBank(){
+    document.getElementById('balance').innerText = parseInt(localStorage.getItem('money')).toLocaleString() + " ريال";
+  }
+  function loadContacts(){
+    let contacts = JSON.parse(localStorage.getItem('contacts') || '[]');
+    let box = document.getElementById('contactsList'); box.innerHTML = "";
+    contacts.forEach(c=>{
+      box.innerHTML += '<div class="item"><span>'+c.name+'<br><small>'+c.num+'</small></span><button class="btn-small" onclick="callUserDirect(\''+c.num+'\')">اتصال</button></div>'
+    })
+  }
+  function addContact(){
+    let name = prompt("الاسم:");
+    let num = prompt("الرقم:");
+    let contacts = JSON.parse(localStorage.getItem('contacts') || '[]');
+    contacts.push({name:name,num:num});
+    localStorage.setItem('contacts', JSON.stringify(contacts));
+    loadContacts();
+  }
+  function callUserDirect(num){
+    db.collection("calls").add({to:num, from:myPhone, fromName:myName, status:"calling"});
   }
 </script>
 <style>
-*{margin:0;padding:0;font-family:-apple-system}
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system}
 body{background:#000}
-.iphone{width:100%;max-width:390px;height:100vh;background:linear-gradient(135deg,#1e3a8a,#0f172a);margin:0 auto;position:relative;color:#fff}
+.iphone{width:100%;max-width:400px;height:100vh;background:linear-gradient(135deg,#1e3a8a,#0f172a);margin:0 auto;position:relative;color:#fff;overflow:hidden}
 .screen{display:none;height:100%;padding:20px;overflow:auto}
 input,select{width:100%;padding:14px;margin:10px 0;background:#1c1c1e;border:none;border-radius:15px;color:#fff;font-size:16px}
-.btn{width:100%;padding:14px;background:#2563eb;border:none;border-radius:18px;color:#fff;font-size:16px;margin-top:10px}
-.app-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:20px}
-.app{text-align:center;background:rgba(255,255,255,0.1);padding:15px;border-radius:20px}
+.btn{width:100%;padding:14px;background:#2563eb;border:none;border-radius:18px;color:#fff;font-size:16px;margin-top:10px;cursor:pointer}
+.btn-small{padding:8px 15px;background:#dc2626;border:none;border-radius:10px;color:#fff;cursor:pointer}
+.app-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:20px}
+.app{text-align:center;background:rgba(255,255,255,0.1);padding:15px;border-radius:20px;cursor:pointer}
 .app-icon{font-size:35px;margin-bottom:5px}
-.police-grid{display:none;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:15px}
+.police-grid,.gang-grid{display:none;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:15px}
 .app-screen{display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:#0f172a;z-index:10;padding:20px;overflow:auto}
-.topbar{font-size:18px;margin-bottom:20px}
-.back{float:left;font-size:24px}
-.radio-img{width:120px;height:120px;margin:20px auto;display:block}
-.radio-msg{background:rgba(30,58,138,0.8);padding:12px;margin:8px;border-radius:12px;border-left:3px solid #3b82f6}
+.topbar{font-size:18px;margin-bottom:20px;font-weight:bold}
+.back{float:left;font-size:24px;cursor:pointer}
+.radio-img{width:130px;height:130px;margin:15px auto;display:block;filter:drop-shadow(0 0 10px #3b82f6)}
+.radio-msg{background:rgba(30,58,138,0.9);padding:12px;margin:8px;border-radius:12px;border-left:4px solid #3b82f6}
 .msg{padding:10px;margin:8px;border-radius:15px;max-width:80%}
 .msg.me{background:#2563eb;margin-left:auto}
 .msg.other{background:#374151}
-.item{background:rgba(28,28,30,0.9);padding:15px;margin:10px;border-radius:15px;display:flex;justify-content:space-between}
+.item{background:rgba(28,28,30,0.9);padding:15px;margin:10px;border-radius:15px;display:flex;justify-content:space-between;align-items:center}
 </style>
 </head>
 <body>
 <div class="iphone">
 
 <div id="setup" class="screen">
-  <h2>مرحباً بك</h2>
-  <input id="sName" placeholder="الاسم">
+  <h2 style="text-align:center;margin-bottom:20px">مرحباً بك في EK RP</h2>
+  <input id="sName" placeholder="الاسم الكامل">
   <input id="sPhone" placeholder="رقم الجوال" type="number">
   <select id="sJob">
     <option value="">اختر وظيفتك</option>
@@ -232,17 +297,18 @@ input,select{width:100%;padding:14px;margin:10px 0;background:#1c1c1e;border:non
     <option value="مجرم">مجرم</option>
     <option value="مواطن">مواطن</option>
   </select>
-  <button class="btn" onclick="setup()">بدء</button>
+  <button class="btn" onclick="setup()">بدء اللعبة</button>
 </div>
 
 <div id="home" class="screen">
-  <div style="display:flex;justify-content:space-between"><span id="homeTime"></span><span id="myNumber"></span></div>
+  <div style="display:flex;justify-content:space-between"><span id="homeTime"></span><span>💰 <span id="myNumber"></span></span></div>
   <h3 style="margin-top:15px">الوظيفة: <span id="myJob"></span></h3>
-  <p>الهوية: <span id="myID"></span> | الرتبة: <span id="myRank"></span></p>
+  <p style="font-size:13px;opacity:0.8">الهوية: <span id="myID"></span> | الرتبة: <span id="myRank"></span></p>
   
   <div class="app-grid">
     <div class="app" onclick="openApp('phone')"><div class="app-icon">📞</div><span>الهاتف</span></div>
     <div class="app" onclick="openApp('messages')"><div class="app-icon">💬</div><span>الرسائل</span></div>
+    <div class="app" onclick="openApp('contacts')"><div class="app-icon">👤</div><span>الاسماء</span></div>
     <div class="app" onclick="openApp('radio')"><div class="app-icon">📻</div><span>الراديو</span></div>
     <div class="app" onclick="openApp('bank')"><div class="app-icon">💳</div><span>البنك</span></div>
     <div class="app" onclick="openApp('job')"><div class="app-icon">💼</div><span>الوظيفة</span></div>
@@ -251,40 +317,57 @@ input,select{width:100%;padding:14px;margin:10px 0;background:#1c1c1e;border:non
   <div id="policeApps" class="police-grid">
     <div class="app" onclick="openApp('wanted')"><div class="app-icon">🚨</div><span>المطلوبين</span></div>
     <div class="app" onclick="hireOfficer()"><div class="app-icon">➕</div><span>توظيف</span></div>
+    <div class="app" onclick="promoteOfficer()"><div class="app-icon">🎖️</div><span>ترقية</span></div>
+  </div>
+
+  <div id="gangApps" class="police-grid">
+    <div class="app" onclick="alert('قريباً')"><div class="app-icon">🔫</div><span>مهمات</span></div>
   </div>
 </div>
 
 <div id="phone" class="app-screen">
   <div class="topbar"><span class="back" onclick="closeApp('phone')">←</span> الهاتف</div>
-  <p>الاسم: <span id="phoneName"></span></p>
-  <p>الرقم: <span id="phoneNumber"></span></p>
-  <p>الهوية: <span id="phoneID"></span></p>
-  <button class="btn" onclick="callUser()">اتصال</button>
+  <div style="background:rgba(255,255,255,0.1);padding:15px;border-radius:15px">
+    <p>الاسم: <b id="phoneName"></b></p>
+    <p>الرقم: <b id="phoneNumber"></b></p>
+    <p>الهوية: <b id="phoneID"></b></p>
+  </div>
+  <button class="btn" onclick="callUser()">+ اتصال برقم</button>
 </div>
 
 <div id="messages" class="app-screen">
   <div class="topbar"><span class="back" onclick="closeApp('messages')">←</span> الرسائل</div>
-  <div id="messagesList" style="height:400px;overflow:auto"></div>
-  <button class="btn" onclick="sendMessage()">رسالة جديدة</button>
+  <div id="messagesList" style="height:60vh;overflow:auto;margin-bottom:10px"></div>
+  <button class="btn" onclick="sendMessage()">+ رسالة جديدة</button>
+</div>
+
+<div id="contacts" class="app-screen">
+  <div class="topbar"><span class="back" onclick="closeApp('contacts')">←</span> الاسماء</div>
+  <button class="btn" onclick="addContact()">+ اضافة جهة اتصال</button>
+  <div id="contactsList"></div>
 </div>
 
 <div id="radio" class="app-screen">
   <div class="topbar"><span class="back" onclick="closeApp('radio')">←</span> راديو الشرطة</div>
   <img src="https://i.imgur.com/8Km9tLL.png" class="radio-img">
-  <input id="radioCode" placeholder="اكتب رقم الموجه: 10.4">
-  <button class="btn" onclick="sendRadio()">ارسال الموجه</button>
-  <div id="radioFeed" style="height:300px;overflow:auto;margin-top:15px"></div>
+  <p style="text-align:center;margin-bottom:10px">اكتب رقم الموجه فقط</p>
+  <input id="radioCode" placeholder="مثال: 10.4 - 10.20 - 10.99">
+  <button class="btn" onclick="sendRadio()">ارسال</button>
+  <div id="radioFeed" style="height:40vh;overflow:auto;margin-top:15px"></div>
 </div>
 
 <div id="wanted" class="app-screen">
-  <div class="topbar"><span class="back" onclick="closeApp('wanted')">←</span> المطلوبين</div>
+  <div class="topbar"><span class="back" onclick="closeApp('wanted')">←</span> قائمة المطلوبين</div>
   <button class="btn" onclick="addWanted()">+ اضافة مطلوب</button>
   <div id="wantedList"></div>
 </div>
 
 <div id="bank" class="app-screen">
-  <div class="topbar"><span class="back" onclick="closeApp('bank')">←</span> البنك</div>
-  <h2 id="balance"></h2>
+  <div class="topbar"><span class="back" onclick="closeApp('bank')">←</span> EK Bank</div>
+  <div style="background:linear-gradient(135deg,#2563eb,#1d4ed8);padding:30px;border-radius:25px;text-align:center">
+    <p>الرصيد المتاح</p>
+    <h2 id="balance"></h2>
+  </div>
 </div>
 
 <div id="job" class="app-screen">
