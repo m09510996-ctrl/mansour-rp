@@ -26,7 +26,8 @@
 
   window.onload = function(){
     updateClock(); setInterval(updateClock,1000);
-    setInterval(paySalary, 1200000);
+    setInterval(paySalary, 86400000); // كل 24 ساعة
+    checkDailySalary();
     setInterval(updateBattery, 60000);
     if(!myPhone){
       document.getElementById('setup').style.display = 'block';
@@ -35,6 +36,15 @@
       document.getElementById('myNumber').innerText = myPhone;
       document.getElementById('myJob').innerText = myJob;
       loadAll();
+    }
+  }
+
+  function checkDailySalary(){
+    let lastPay = localStorage.getItem('lastPay');
+    let today = new Date().toDateString();
+    if(lastPay != today){
+      paySalary();
+      localStorage.setItem('lastPay', today);
     }
   }
 
@@ -52,6 +62,7 @@
     localStorage.setItem('myJob', job);
     localStorage.setItem('money', '50000');
     localStorage.setItem('battery', '100');
+    localStorage.setItem('lastPay', new Date().toDateString());
     
     myName=name; myPhone=phone; myJob=job;
     document.getElementById('setup').style.display = 'none';
@@ -83,11 +94,11 @@
     let money = parseInt(localStorage.getItem('money')) + salary;
     localStorage.setItem('money', money);
     loadBank();
-    showNotification("💰 تم ايداع راتبك: 1,000 ريال");
+    showNotification("💰 تم ايداع راتبك اليومي: 1,000 ريال");
   }
 
   function updateJobInfo(){
-    document.getElementById('jobSalary').innerText = "1,000 ريال / 20 دقيقة";
+    document.getElementById('jobSalary').innerText = "1,000 ريال / كل يوم";
   }
 
   function updateClock(){
@@ -117,7 +128,6 @@
     document.getElementById(app).style.display = 'none';
   }
 
-  // الوظائف
   function changeJob(){
     let newJob = prompt("اكتب وظيفتك الجديدة:");
     if(newJob){
@@ -127,14 +137,15 @@
     }
   }
 
-  // الرسائل
   function loadMessages(){
     db.collection("messages").orderBy("time", "desc").onSnapshot(snap=>{
       let box = document.getElementById("messagesList"); box.innerHTML = "";
       snap.forEach(doc => {
         let m = doc.data();
-        let me = m.from == myPhone ? "me" : "other";
-        box.innerHTML += `<div class="msg ${me}"><b>${m.name}</b><p>${m.text}</p></div>`;
+        if(m.to == myPhone || m.from == myPhone){
+          let me = m.from == myPhone ? "me" : "other";
+          box.innerHTML += `<div class="msg ${me}"><b>${m.name}</b><p>${m.text}</p></div>`;
+        }
       });
     });
   }
@@ -146,7 +157,6 @@
     showNotification("✅ تم ارسال الرسالة");
   }
 
-  // تويتر
   function loadTweets(){
     db.collection("tweets").orderBy("time", "desc").onSnapshot(snap=>{
       let box = document.getElementById("tweetFeed"); box.innerHTML = "";
@@ -164,7 +174,6 @@
     showNotification("✅ تم نشر التغريدة");
   }
 
-  // البنك
   function loadBank(){
     let money = parseInt(localStorage.getItem('money')) || 0;
     document.getElementById('balance').innerText = money.toLocaleString() + " ريال";
@@ -180,7 +189,6 @@
     }
   }
 
-  // العقار
   function loadHouses(){
     let houses = JSON.parse(localStorage.getItem('houses') || '[]');
     let box = document.getElementById('housesList'); box.innerHTML = "";
@@ -202,7 +210,6 @@
     }
   }
 
-  // السيارات
   function loadCars(){
     let cars = JSON.parse(localStorage.getItem('cars') || '[]');
     let box = document.getElementById('carsList'); box.innerHTML = "";
@@ -224,7 +231,57 @@
     }
   }
 
-  // الاتصال
+  function loadWanted(){
+    db.collection("wanted").orderBy("time", "desc").onSnapshot(snap=>{
+      let box = document.getElementById('wantedList'); box.innerHTML = "";
+      snap.forEach(doc=>{
+        let w = doc.data();
+        box.innerHTML += `<div class="item"><span>🚨 ${w.name}<br><small>${w.crime} - ${w.amount.toLocaleString()} ريال</small></span><button onclick="arrestWanted('${doc.id}')">القبض</button></div>`
+      })
+    })
+  }
+  function addWanted(){
+    let name = prompt("اسم المطلوب:");
+    let crime = prompt("التهمة:");
+    let amount = parseInt(prompt("المكافأة:"));
+    db.collection("wanted").add({name,crime,amount, time: firebase.firestore.FieldValue.serverTimestamp()});
+  }
+  function arrestWanted(id){
+    let money = parseInt(localStorage.getItem('money')) + 5000;
+    localStorage.setItem('money', money);
+    db.collection("wanted").doc(id).delete();
+    loadBank();
+    showNotification("✅ تم القبض + 5,000 ريال مكافأة");
+  }
+
+  function loadFines(){
+    let fines = JSON.parse(localStorage.getItem('fines') || '[]');
+    let box = document.getElementById('finesList'); box.innerHTML = "";
+    fines.forEach((f,i)=>{
+      box.innerHTML += `<div class="item"><span>🚫 ${f.type}<br><small>${f.amount.toLocaleString()} ريال</small></span><button onclick="payFine(${i})">تسديد</button></div>`
+    })
+  }
+  function addFine(){
+    let type = prompt("نوع المخالفة:");
+    let amount = parseInt(prompt("المبلغ:"));
+    let fines = JSON.parse(localStorage.getItem('fines') || '[]');
+    fines.push({type,amount});
+    localStorage.setItem('fines', JSON.stringify(fines));
+    loadFines();
+  }
+  function payFine(i){
+    let fines = JSON.parse(localStorage.getItem('fines') || '[]');
+    let money = parseInt(localStorage.getItem('money'));
+    if(money >= fines[i].amount){
+      money -= fines[i].amount;
+      localStorage.setItem('money', money);
+      fines.splice(i,1);
+      localStorage.setItem('fines', JSON.stringify(fines));
+      loadFines(); loadBank();
+      showNotification("✅ تم تسديد المخالفة");
+    }
+  }
+
   function callUser(){
     let name = prompt("اسم الشخص:");
     let num = prompt("رقمه:");
@@ -232,7 +289,6 @@
     db.collection("calls").add({to:num, from:myPhone, fromName:myName, status:"calling", time: firebase.firestore.FieldValue.serverTimestamp()});
   }
 
-  // الاسماء
   function loadContacts(){
     let contacts = JSON.parse(localStorage.getItem('contacts') || '[]');
     let box = document.getElementById('contactsList'); box.innerHTML = "";
@@ -252,7 +308,6 @@
     db.collection("calls").add({to:num, from:myPhone, fromName:myName, status:"calling", time: firebase.firestore.FieldValue.serverTimestamp()});
   }
 
-  // الاعدادات
   function clearData(){
     if(confirm("متاكد تبي تحذف كل شي؟")){
       localStorage.clear();
@@ -263,38 +318,36 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system}
 body{background:#000}
-.iphone{width:390px;height:844px;background:linear-gradient(135deg,#ec4899,#f472b6,#be185d);border-radius:55px;border:14px solid #1c1c1e;overflow:hidden;position:relative;margin:20px auto}
+.iphone{width:390px;height:844px;background:url('attachment://0') center/cover;border-radius:55px;border:14px solid #1c1c1e;overflow:hidden;position:relative;margin:20px auto}
 .notch{width:160px;height:35px;background:#000;border-radius:0 0 30px 30px;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:100}
 .screen{display:none;height:100%;color:#fff}
 
 #setup{background:rgba(0,0,0,0.8);backdrop-filter:blur(20px);text-align:center;padding-top:100px}
 .setup-box{background:rgba(255,255,255,0.1);margin:20px;padding:30px;border-radius:30px}
 input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;border-radius:18px;color:#fff;font-size:17px}
-.btn{width:100%;padding:16px;background:#ec4899;border:none;border-radius:22px;color:#fff;font-size:17px;font-weight:600;margin-top:15px;cursor:pointer}
-.btn:hover{background:#be185d}
+.btn{width:100%;padding:16px;background:#007aff;border:none;border-radius:22px;color:#fff;font-size:17px;font-weight:600;margin-top:15px;cursor:pointer}
 
 #home{background:transparent}
 .status{padding:15px 30px;display:flex;justify-content:space-between;font-weight:600;font-size:15px;color:#fff;text-shadow:0 2px 8px #000}
-.job-info{background:rgba(236,72,153,0.3);margin:15px;border-radius:20px;padding:15px;text-align:center;backdrop-filter:blur(10px)}
+.job-info{background:rgba(0,0,0,0.5);margin:15px;border-radius:20px;padding:15px;text-align:center;backdrop-filter:blur(10px)}
 .app-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:25px;padding:25px}
 .app{text-align:center;cursor:pointer}
-.app-icon{width:65px;height:65px;border-radius:20px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:30px;background:rgba(236,72,153,0.4);backdrop-filter:blur(20px)}
+.app-icon{width:65px;height:65px;border-radius:20px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:30px}
 .app span{font-size:12px;color:#fff;text-shadow:0 2px 8px #000}
-.dock{background:rgba(236,72,153,0.3);backdrop-filter:blur(30px);margin:15px;border-radius:25px;padding:14px;display:flex;justify-content:space-around}
+.dock{background:rgba(255,255,255,0.15);backdrop-filter:blur(30px);margin:15px;border-radius:25px;padding:14px;display:flex;justify-content:space-around}
 
 .notifications{position:absolute;top:50px;left:20px;right:20px;z-index:200}
-.notification{background:rgba(236,72,153,0.9);backdrop-filter:blur(20px);padding:15px;border-radius:15px;margin:8px 0;color:#fff;animation:slideDown 0.3s}
-@keyframes slideDown{from{transform:translateY(-50px);opacity:0} to{transform:translateY(0);opacity:1}}
+.notification{background:rgba(0,0,0,0.8);backdrop-filter:blur(20px);padding:15px;border-radius:15px;margin:8px 0;color:#fff;animation:slideDown 0.3s}
 
 .app-screen{display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.95);z-index:50}
-.topbar{padding:18px;text-align:center;font-size:19px;background:rgba(236,72,153,0.6);backdrop-filter:blur(20px);font-weight:600;position:relative}
-.back-btn{position:absolute;right:20px;top:15px;font-size:24px;cursor:pointer;color:#fff}
+.topbar{padding:18px;text-align:center;font-size:19px;background:rgba(0,0,0,0.6);backdrop-filter:blur(20px);font-weight:600;position:relative}
+.back-btn{position:absolute;right:20px;top:15px;font-size:24px;cursor:pointer;color:#007aff}
 .tweet{background:rgba(28,28,30,0.9);padding:18px;margin:12px;border-radius:18px}
-.tweet b{color:#ec4899}
+.tweet b{color:#1da1f2}
 .item{background:rgba(28,28,30,0.9);padding:18px;margin:12px;border-radius:18px;display:flex;justify-content:space-between;align-items:center}
-.bank-card{background:linear-gradient(135deg,#ec4899,#be185d);padding:35px;border-radius:28px;margin:25px;font-size:26px}
+.bank-card{background:linear-gradient(135deg,#007aff,#0051d5);padding:35px;border-radius:28px;margin:25px;font-size:26px}
 .msg{padding:12px;margin:8px;border-radius:18px;max-width:80%}
-.msg.me{background:#ec4899;margin-left:auto}
+.msg.me{background:#007aff;margin-left:auto}
 .msg.other{background:#374151}
 </style>
 </head>
@@ -310,7 +363,7 @@ input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;borde
     <input id="sName" placeholder="الاسم الكامل">
     <input id="sPhone" placeholder="رقم الجوال" type="number">
     <input id="sJob" placeholder="اكتب وظيفتك">
-    <p style="font-size:12px;opacity:0.7">الراتب: 1000 ريال كل 20 دقيقة</p>
+    <p style="font-size:12px;opacity:0.7">الراتب: 1000 ريال كل يوم</p>
     <button class="btn" onclick="setup()">بدء</button>
   </div>
 </div>
@@ -324,22 +377,24 @@ input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;borde
   </div>
   
   <div class="app-grid">
-    <div class="app" onclick="openApp('phone')"><div class="app-icon">📞</div><span>الهاتف</span></div>
-    <div class="app" onclick="openApp('messages')"><div class="app-icon">💬</div><span>الرسائل</span></div>
-    <div class="app" onclick="openApp('twitter')"><div class="app-icon">X</div><span>X</span></div>
-    <div class="app" onclick="openApp('contacts')"><div class="app-icon">👤</div><span>الأسماء</span></div>
-    <div class="app" onclick="openApp('bank')"><div class="app-icon">💳</div><span>البنك</span></div>
-    <div class="app" onclick="openApp('realestate')"><div class="app-icon">🏠</div><span>العقار</span></div>
-    <div class="app" onclick="openApp('cars')"><div class="app-icon">🚗</div><span>السيارات</span></div>
-    <div class="app" onclick="openApp('job')"><div class="app-icon">💼</div><span>الوظيفة</span></div>
-    <div class="app" onclick="openApp('settings')"><div class="app-icon">⚙️</div><span>الاعدادات</span></div>
+    <div class="app" onclick="openApp('phone')"><div class="app-icon" style="background:#34c759">📞</div><span>الهاتف</span></div>
+    <div class="app" onclick="openApp('messages')"><div class="app-icon" style="background:#007aff">💬</div><span>الرسائل</span></div>
+    <div class="app" onclick="openApp('twitter')"><div class="app-icon" style="background:#1da1f2">X</div><span>X</span></div>
+    <div class="app" onclick="openApp('contacts')"><div class="app-icon" style="background:#ff9500">👤</div><span>الأسماء</span></div>
+    <div class="app" onclick="openApp('bank')"><div class="app-icon" style="background:#007aff">💳</div><span>البنك</span></div>
+    <div class="app" onclick="openApp('realestate')"><div class="app-icon" style="background:#ff3b30">🏠</div><span>العقار</span></div>
+    <div class="app" onclick="openApp('cars')"><div class="app-icon" style="background:#5856d6">🚗</div><span>السيارات</span></div>
+    <div class="app" onclick="openApp('job')"><div class="app-icon" style="background:#af52de">💼</div><span>الوظيفة</span></div>
+    <div class="app" onclick="openApp('wanted')"><div class="app-icon" style="background:#ff3b30">🚨</div><span>المطلوبين</span></div>
+    <div class="app" onclick="openApp('fines')"><div class="app-icon" style="background:#ff9500">🚫</div><span>المخالفات</span></div>
+    <div class="app" onclick="openApp('settings')"><div class="app-icon" style="background:#8e8e93">⚙️</div><span>الاعدادات</span></div>
   </div>
   
   <div class="dock">
-    <div class="app-icon">📞</div>
-    <div class="app-icon">💬</div>
-    <div class="app-icon">🌐</div>
-    <div class="app-icon">🎵</div>
+    <div class="app-icon" style="background:#34c759">📞</div>
+    <div class="app-icon" style="background:#007aff">💬</div>
+    <div class="app-icon" style="background:#007aff">🌐</div>
+    <div class="app-icon" style="background:#ff2d55">🎵</div>
   </div>
   <p style="text-align:center;opacity:0.8;margin-top:15px;color:#fff">رقمك: <span id="myNumber"></span></p>
 </div>
@@ -354,9 +409,15 @@ input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;borde
   <div class="topbar"><span class="back-btn" onclick="closeApp('job')">←</span> الوظيفة</div>
   <div style="padding:20px">
     <h3>وظيفتك الحالية: <span id="myJob2"></span></h3>
-    <p style="opacity:0.8">الراتب: 1,000 ريال كل 20 دقيقة</p>
+    <p style="opacity:0.8">الراتب: 1,000 ريال كل يوم</p>
     <button class="btn" onclick="changeJob()">تغيير الوظيفة</button>
   </div>
+</div>
+
+<div id="wanted" class="app-screen">
+  <div class="topbar"><span class="back-btn" onclick="closeApp('wanted')">←</span> المطلوبين</div>
+  <button class="btn" style="margin:20px" onclick="addWanted()">+ اضافة مطلوب</button>
+  <div id="wantedList" style="padding:20px"></div>
 </div>
 
 <div id="settings" class="app-screen">
@@ -406,6 +467,12 @@ input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;borde
   <div class="topbar"><span class="back-btn" onclick="closeApp('cars')">←</span> السيارات</div>
   <button class="btn" style="margin:20px" onclick="buyCar()">+ شراء سيارة</button>
   <div id="carsList" style="padding:20px"></div>
+</div>
+
+<div id="fines" class="app-screen">
+  <div class="topbar"><span class="back-btn" onclick="closeApp('fines')">←</span> المخالفات</div>
+  <button class="btn" style="margin:20px" onclick="addFine()">+ اضافة مخالفة</button>
+  <div id="finesList" style="padding:20px"></div>
 </div>
 
 </div>
