@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>EK iPhone Pro</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EK iPad Pro RP</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
@@ -22,7 +22,6 @@
 
   let myPhone = localStorage.getItem('myPhone');
   let myName = localStorage.getItem('myName');
-  let myPass = localStorage.getItem('myPass');
 
   window.onload = function(){
     updateClock(); setInterval(updateClock,1000);
@@ -38,18 +37,18 @@
   function setup(){
     let name = document.getElementById('sName').value.trim();
     let phone = document.getElementById('sPhone').value.trim();
-    let pass = document.getElementById('sPass').value;
+    let job = document.getElementById('sJob').value;
     
     if(name.length < 2){alert("دخل الاسم"); return}
     if(phone.length < 9){alert("دخل رقم صحيح"); return}
-    if(pass.length != 4){alert("الرمز 4 ارقام"); return}
     
     localStorage.setItem('myName', name);
     localStorage.setItem('myPhone', phone);
-    localStorage.setItem('myPass', pass);
-    localStorage.setItem('money', '250000');
+    localStorage.setItem('myJob', job);
+    localStorage.setItem('money', '500000');
+    localStorage.setItem('level', '1');
     
-    myName=name; myPhone=phone; myPass=pass;
+    myName=name; myPhone=phone;
     document.getElementById('setup').style.display = 'none';
     document.getElementById('home').style.display = 'block';
     document.getElementById('myNumber').innerText = phone;
@@ -57,12 +56,12 @@
   }
 
   function loadAll(){
-    loadBank(); loadMessages(); loadContacts();
+    loadBank(); loadTweets(); loadContacts(); loadHouses(); loadCars(); loadWanted(); loadFines();
     db.collection("calls").onSnapshot(snap=>{
       snap.forEach(doc=>{
         let c = doc.data();
         if(c.to == myPhone && c.status == "calling"){
-          if(confirm("📞 اتصال وارد من: " + c.from)){
+          if(confirm("📞 اتصال وارد من: " + c.fromName + "\n" + c.from)){
             db.collection("calls").doc(doc.id).update({status:"answered"});
           }
         }
@@ -84,6 +83,23 @@
     document.getElementById(app).style.display = 'none';
   }
 
+  // تويتر
+  function loadTweets(){
+    db.collection("tweets").orderBy("time", "desc").onSnapshot(snap=>{
+      let box = document.getElementById("tweetFeed"); box.innerHTML = "";
+      snap.forEach(doc => {
+        let t = doc.data();
+        box.innerHTML += `<div class="tweet"><b>${t.name}</b><small> @${t.from}</small><p>${t.text}</p></div>`;
+      });
+    });
+  }
+  function postTweet(){
+    let t = document.getElementById("tweetText").value; 
+    if(!t.trim())return;
+    db.collection("tweets").add({text:t, name:myName, from:myPhone, time: firebase.firestore.FieldValue.serverTimestamp()});
+    document.getElementById("tweetText").value="";
+  }
+
   // البنك
   function loadBank(){
     let money = parseInt(localStorage.getItem('money')) || 0;
@@ -98,37 +114,106 @@
       loadBank(); alert("تم التحويل")
     }
   }
-  function addMoney(){
-    let money = parseInt(localStorage.getItem('money')) + 50000;
-    localStorage.setItem('money',money); loadBank();
+
+  // العقار
+  function loadHouses(){
+    let houses = JSON.parse(localStorage.getItem('houses') || '[]');
+    let box = document.getElementById('housesList'); box.innerHTML = "";
+    houses.forEach(h=>{
+      box.innerHTML += `<div class="item"><span>🏠 ${h.name}<br><small>${h.price.toLocaleString()} ريال</small></span></div>`
+    })
+  }
+  function buyHouse(){
+    let house = prompt("اسم البيت:");
+    let price = parseInt(prompt("السعر:"));
+    let money = parseInt(localStorage.getItem('money'));
+    if(money >= price){
+      money -= price; localStorage.setItem('money',money);
+      let houses = JSON.parse(localStorage.getItem('houses') || '[]');
+      houses.push({name:house, price:price});
+      localStorage.setItem('houses', JSON.stringify(houses));
+      loadHouses(); loadBank();
+    }
   }
 
-  // الرسائل
-  function loadMessages(){
-    db.collection("messages").orderBy("time").onSnapshot(snap=>{
-      let box = document.getElementById("chatBox"); box.innerHTML = "";
-      snap.forEach(doc => {
-        let m = doc.data();
-        let align = m.from == myPhone ? 'right' : 'left';
-        let color = m.from == myPhone ? '#007aff' : '#2c2c2e';
-        box.innerHTML += `<div style="text-align:${align}"><div class="bubble" style="background:${color}"><b>${m.from}</b><p>${m.text}</p></div></div>`;
-      });
-      box.scrollTop = box.scrollHeight;
-    });
+  // السيارات
+  function loadCars(){
+    let cars = JSON.parse(localStorage.getItem('cars') || '[]');
+    let box = document.getElementById('carsList'); box.innerHTML = "";
+    cars.forEach(c=>{
+      box.innerHTML += `<div class="item"><span>🚗 ${c.name}<br><small>${c.price.toLocaleString()} ريال</small></span></div>`
+    })
   }
-  function sendMsg(){
-    let t = document.getElementById("msg").value; 
-    if(!t.trim())return;
-    db.collection("messages").add({text:t, from:myPhone, time: firebase.firestore.FieldValue.serverTimestamp()});
-    document.getElementById("msg").value="";
+  function buyCar(){
+    let car = prompt("اسم السيارة:");
+    let price = parseInt(prompt("السعر:"));
+    let money = parseInt(localStorage.getItem('money'));
+    if(money >= price){
+      money -= price; localStorage.setItem('money',money);
+      let cars = JSON.parse(localStorage.getItem('cars') || '[]');
+      cars.push({name:car, price:price});
+      localStorage.setItem('cars', JSON.stringify(cars));
+      loadCars(); loadBank();
+    }
+  }
+
+  // المطلوبين
+  function loadWanted(){
+    let wanted = JSON.parse(localStorage.getItem('wanted') || '[]');
+    let box = document.getElementById('wantedList'); box.innerHTML = "";
+    wanted.forEach((w,i)=>{
+      box.innerHTML += `<div class="item"><span>🚨 ${w.name}<br><small>${w.crime}</small></span><button onclick="removeWanted(${i})">تم القبض</button></div>`
+    })
+  }
+  function addWanted(){
+    let name = prompt("اسم المطلوب:");
+    let crime = prompt("التهمة:");
+    let wanted = JSON.parse(localStorage.getItem('wanted') || '[]');
+    wanted.push({name,crime});
+    localStorage.setItem('wanted', JSON.stringify(wanted));
+    loadWanted();
+  }
+  function removeWanted(i){
+    let wanted = JSON.parse(localStorage.getItem('wanted') || '[]');
+    wanted.splice(i,1);
+    localStorage.setItem('wanted', JSON.stringify(wanted));
+    loadWanted();
+  }
+
+  // المخالفات
+  function loadFines(){
+    let fines = JSON.parse(localStorage.getItem('fines') || '[]');
+    let box = document.getElementById('finesList'); box.innerHTML = "";
+    fines.forEach((f,i)=>{
+      box.innerHTML += `<div class="item"><span>🚫 ${f.type}<br><small>${f.amount.toLocaleString()} ريال</small></span><button onclick="payFine(${i})">تسديد</button></div>`
+    })
+  }
+  function addFine(){
+    let type = prompt("نوع المخالفة:");
+    let amount = parseInt(prompt("المبلغ:"));
+    let fines = JSON.parse(localStorage.getItem('fines') || '[]');
+    fines.push({type,amount});
+    localStorage.setItem('fines', JSON.stringify(fines));
+    loadFines();
+  }
+  function payFine(i){
+    let fines = JSON.parse(localStorage.getItem('fines') || '[]');
+    let money = parseInt(localStorage.getItem('money'));
+    if(money >= fines[i].amount){
+      money -= fines[i].amount;
+      localStorage.setItem('money', money);
+      fines.splice(i,1);
+      localStorage.setItem('fines', JSON.stringify(fines));
+      loadFines(); loadBank();
+    }
   }
 
   // الاتصال
   function callUser(){
-    let num = prompt("رقم الشخص:");
+    let name = prompt("اسم الشخص:");
+    let num = prompt("رقمه:");
     if(!num) return;
-    db.collection("calls").add({to:num, from:myPhone, status:"calling", time: firebase.firestore.FieldValue.serverTimestamp()});
-    alert("جاري الاتصال بـ " + num);
+    db.collection("calls").add({to:num, from:myPhone, fromName:myName, status:"calling", time: firebase.firestore.FieldValue.serverTimestamp()});
   }
 
   // الاسماء
@@ -148,61 +233,67 @@
     loadContacts();
   }
   function callContact(num){
-    db.collection("calls").add({to:num, from:myPhone, status:"calling", time: firebase.firestore.FieldValue.serverTimestamp()});
+    db.collection("calls").add({to:num, from:myPhone, fromName:myName, status:"calling", time: firebase.firestore.FieldValue.serverTimestamp()});
   }
 </script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system}
-body{background:#000;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:10px}
-.iphone{width:420px;height:900px;background:#000;border-radius:60px;border:16px solid #1c1c1e;overflow:hidden;position:relative;box-shadow:0 0 60px rgba(0,0,0,0.9)}
-.notch{width:180px;height:38px;background:#000;border-radius:0 0 35px 35px;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:100}
+body{background:#1a1a1a;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:20px}
+.ipad{width:820px;height:1180px;background:#000;border-radius:40px;border:20px solid #2c2c2e;overflow:hidden;position:relative}
 .screen{display:none;height:100%;color:#fff}
 
-#setup{background:linear-gradient(180deg,#007aff,#5856d6);text-align:center;padding-top:100px}
-.setup-box{background:rgba(255,255,255,0.15);backdrop-filter:blur(30px);margin:20px;padding:35px;border-radius:30px}
-input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;border-radius:18px;color:#fff;font-size:17px}
-.btn{width:100%;padding:16px;background:#007aff;border:none;border-radius:22px;color:#fff;font-size:17px;font-weight:600;margin-top:15px}
+#setup{background:linear-gradient(135deg,#007aff,#5856d6);text-align:center;padding-top:150px}
+.setup-box{background:rgba(255,255,255,0.15);backdrop-filter:blur(30px);margin:40px;padding:50px;border-radius:40px}
+input,select{width:100%;padding:20px;margin:15px 0;background:#1c1c1e;border:none;border-radius:20px;color:#fff;font-size:20px}
+.btn{width:100%;padding:20px;background:#007aff;border:none;border-radius:25px;color:#fff;font-size:20px;font-weight:600;margin-top:20px}
 
-#home{background:url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=900') center/cover}
-.status{padding:18px 35px;display:flex;justify-content:space-between;font-weight:600;font-size:16px}
-.app-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;padding:30px}
+#home{background:url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1200') center/cover}
+.status{padding:25px 50px;display:flex;justify-content:space-between;font-weight:600;font-size:20px}
+.app-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:40px;padding:50px}
 .app{text-align:center;cursor:pointer}
-.app-icon{width:70px;height:70px;border-radius:22px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:32px;background:rgba(255,255,255,0.25);backdrop-filter:blur(20px)}
-.app span{font-size:13px;text-shadow:0 2px 4px rgba(0,0,0,0.5)}
-.dock{background:rgba(255,255,255,0.2);backdrop-filter:blur(30px);margin:20px;border-radius:28px;padding:16px;display:flex;justify-content:space-around}
+.app-icon{width:90px;height:90px;border-radius:25px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:40px;background:rgba(255,255,255,0.25);backdrop-filter:blur(20px)}
+.app span{font-size:16px;text-shadow:0 2px 4px rgba(0,0,0,0.5)}
+.dock{background:rgba(255,255,255,0.2);backdrop-filter:blur(30px);margin:30px;border-radius:35px;padding:25px;display:flex;justify-content:space-around}
 
 .app-screen{display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:#000;z-index:50}
-.topbar{padding:18px;text-align:center;font-size:19px;background:rgba(0,0,0,0.6);backdrop-filter:blur(20px);font-weight:600}
-.bank-card{background:linear-gradient(135deg,#007aff,#5856d6);padding:35px;border-radius:28px;margin:25px;font-size:26px}
-.bubble{padding:14px 18px;border-radius:20px;margin:10px 0;display:inline-block;max-width:75%;color:#fff}
-.item{background:#1c1c1e;padding:16px;margin:10px;border-radius:18px;display:flex;justify-content:space-between;align-items:center}
+.topbar{padding:25px;text-align:center;font-size:24px;background:rgba(0,0,0,0.6);backdrop-filter:blur(20px);font-weight:600}
+.tweet{background:#1c1c1e;padding:20px;margin:15px;border-radius:20px}
+.tweet b{color:#1da1f2}
+.item{background:#1c1c1e;padding:20px;margin:15px;border-radius:20px;display:flex;justify-content:space-between;align-items:center;font-size:18px}
+.bank-card{background:linear-gradient(135deg,#007aff,#5856d6);padding:50px;border-radius:35px;margin:40px;font-size:32px}
 </style>
 </head>
 <body>
-<div class="iphone">
-<div class="notch"></div>
+<div class="ipad">
 
-<!-- انشاء الهوية -->
 <div id="setup" class="screen">
   <div class="setup-box">
-    <h2>مرحباً بك</h2>
-    <p style="opacity:0.8;margin:15px 0">انشئ هويتك</p>
+    <h2 style="font-size:40px">مرحباً بك في EK</h2>
+    <p style="opacity:0.8;margin:20px 0;font-size:20px">انشئ هويتك</p>
     <input id="sName" placeholder="الاسم الكامل">
     <input id="sPhone" placeholder="رقم الجوال" type="number">
-    <input id="sPass" placeholder="انشاء رمز 4 ارقام" type="password" maxlength="4" inputmode="numeric">
+    <select id="sJob">
+      <option>مواطن</option>
+      <option>شرطي</option>
+      <option>دكتور</option>
+      <option>ميكانيكي</option>
+    </select>
     <button class="btn" onclick="setup()">بدء</button>
   </div>
 </div>
 
-<!-- الشاشة الرئيسية -->
 <div id="home" class="screen">
   <div class="status"><span id="homeTime"></span><span>📶 100%</span></div>
   
   <div class="app-grid">
     <div class="app" onclick="openApp('phone')"><div class="app-icon" style="background:#30d158">📞</div><span>الهاتف</span></div>
-    <div class="app" onclick="openApp('chat')"><div class="app-icon" style="background:#007aff">💬</div><span>الرسائل</span></div>
+    <div class="app" onclick="openApp('twitter')"><div class="app-icon" style="background:#000;color:#1da1f2">X</div><span>X</span></div>
     <div class="app" onclick="openApp('contacts')"><div class="app-icon" style="background:#14b8a6">👤</div><span>الأسماء</span></div>
     <div class="app" onclick="openApp('bank')"><div class="app-icon" style="background:#f59e0b">💳</div><span>البنك</span></div>
+    <div class="app" onclick="openApp('realestate')"><div class="app-icon" style="background:#10b981">🏠</div><span>العقار</span></div>
+    <div class="app" onclick="openApp('cars')"><div class="app-icon" style="background:#ff9500">🚗</div><span>السيارات</span></div>
+    <div class="app" onclick="openApp('wanted')"><div class="app-icon" style="background:#ff3b30">🚨</div><span>المطلوبين</span></div>
+    <div class="app" onclick="openApp('fines')"><div class="app-icon" style="background:#ff9500">🚫</div><span>المخالفات</span></div>
     <div class="app"><div class="app-icon" style="background:#000">📷</div><span>الكاميرا</span></div>
     <div class="app"><div class="app-icon" style="background:#ff9500">🖼️</div><span>الصور</span></div>
     <div class="app"><div class="app-icon" style="background:#007aff">A</div><span>المتجر</span></div>
@@ -214,42 +305,63 @@ input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;borde
     <div class="app-icon" style="background:#007aff">💬</div>
     <div class="app-icon" style="background:#5e5ce6">🌐</div>
     <div class="app-icon" style="background:#8e8e93">🎵</div>
+    <div class="app-icon" style="background:#007aff">📁</div>
   </div>
-  <p style="text-align:center;opacity:0.7;margin-top:15px">رقمك: <span id="myNumber"></span></p>
+  <p style="text-align:center;opacity:0.7;margin-top:20px;font-size:18px">رقمك: <span id="myNumber"></span></p>
 </div>
 
-<!-- تطبيق الهاتف -->
+<div id="twitter" class="app-screen">
+  <div class="topbar">X <span onclick="closeApp('twitter')" style="float:left">X</span></div>
+  <div id="tweetFeed" style="height:800px;overflow:auto;padding:20px"></div>
+  <div style="display:flex;gap:15px;padding:20px">
+    <input id="tweetText" placeholder="وش يصير؟" style="flex:1;padding:18px">
+    <button class="btn" style="width:120px" onclick="postTweet()">تغريد</button>
+  </div>
+  <script>loadTweets()</script>
+</div>
+
 <div id="phone" class="app-screen">
   <div class="topbar">الهاتف <span onclick="closeApp('phone')" style="float:left">X</span></div>
-  <button class="btn" style="margin:20px" onclick="callUser()">+ اتصال برقم</button>
+  <button class="btn" style="margin:30px" onclick="callUser()">+ اتصال باسم ورقم</button>
 </div>
 
-<!-- تطبيق الرسائل -->
-<div id="chat" class="app-screen">
-  <div class="topbar">iMessage <span onclick="closeApp('chat')" style="float:left">X</span></div>
-  <div id="chatBox" style="height:600px;overflow:auto;padding:20px"></div>
-  <div style="display:flex;gap:10px;padding:15px">
-    <input id="msg" placeholder="رسالة..." style="flex:1">
-    <button class="btn" style="width:90px" onclick="sendMsg()">إرسال</button>
-  </div>
-</div>
-
-<!-- تطبيق الاسماء -->
 <div id="contacts" class="app-screen">
   <div class="topbar">الأسماء <span onclick="closeApp('contacts')" style="float:left">X</span></div>
-  <button class="btn" style="margin:20px" onclick="addContact()">+ اضافة جهة اتصال</button>
-  <div id="contactsList" style="padding:20px"></div>
+  <button class="btn" style="margin:30px" onclick="addContact()">+ اضافة جهة اتصال</button>
+  <div id="contactsList" style="padding:30px"></div>
 </div>
 
-<!-- تطبيق البنك -->
 <div id="bank" class="app-screen">
   <div class="topbar">EK Bank <span onclick="closeApp('bank')" style="float:left">X</span></div>
   <div class="bank-card">
     <p>الرصيد المتاح</p>
     <h2 id="balance"></h2>
   </div>
-  <button class="btn" style="margin:20px" onclick="sendTransfer()">تحويل اموال</button>
-  <button class="btn" style="margin:20px" onclick="addMoney()">+ ايداع 50,000</button>
+  <button class="btn" style="margin:30px" onclick="sendTransfer()">تحويل اموال</button>
+</div>
+
+<div id="realestate" class="app-screen">
+  <div class="topbar">العقارات <span onclick="closeApp('realestate')" style="float:left">X</span></div>
+  <button class="btn" style="margin:30px" onclick="buyHouse()">+ شراء بيت جديد</button>
+  <div id="housesList" style="padding:30px"></div>
+</div>
+
+<div id="cars" class="app-screen">
+  <div class="topbar">السيارات <span onclick="closeApp('cars')" style="float:left">X</span></div>
+  <button class="btn" style="margin:30px" onclick="buyCar()">+ شراء سيارة</button>
+  <div id="carsList" style="padding:30px"></div>
+</div>
+
+<div id="wanted" class="app-screen">
+  <div class="topbar">المطلوبين <span onclick="closeApp('wanted')" style="float:left">X</span></div>
+  <button class="btn" style="margin:30px" onclick="addWanted()">+ اضافة مطلوب</button>
+  <div id="wantedList" style="padding:30px"></div>
+</div>
+
+<div id="fines" class="app-screen">
+  <div class="topbar">المخالفات <span onclick="closeApp('fines')" style="float:left">X</span></div>
+  <button class="btn" style="margin:30px" onclick="addFine()">+ اضافة مخالفة</button>
+  <div id="finesList" style="padding:30px"></div>
 </div>
 
 </div>
