@@ -37,7 +37,7 @@
     "عقيد": "كل اللي فوق + تعيين قادة",
     "عميد": "كل اللي فوق + صلاحيات كاملة",
     "لواء": "كل اللي فوق + نائب القائد",
-    "قائد الشرطة": "كل الصلاحيات + ترقية اي شخص"
+    "قائد الشرطة": "كل الصلاحيات + توظيف + ترقية اي شخص"
   };
 
   window.onload = function(){
@@ -95,6 +95,8 @@
       localStorage.setItem('myRank', 'مستجد');
       myRank = 'مستجد';
     }
+    
+    db.collection("users").add({name:name, phone:phone, job:job, id:id, rank:myRank, time: firebase.firestore.FieldValue.serverTimestamp()});
     
     myName=name; myPhone=phone; myJob=job; myID=id;
     document.getElementById('setup').style.display = 'none';
@@ -193,20 +195,40 @@
     }
   }
 
-  function showRankList(){
-    let list = "الرتب المتاحة:\n";
-    ranks.forEach((r,i)=> list += `${i+1}. ${r}\n`);
-    alert(list);
+  function showRankSelect(){
+    let select = document.getElementById('rankSelect');
+    select.innerHTML = '<option value="">اختر الرتبة</option>';
+    ranks.forEach((r,i)=> {
+      select.innerHTML += `<option value="${i}">${r}</option>`;
+    });
   }
 
   function promoteOther(){
     if(myRank != "قائد الشرطة"){alert("فقط قائد الشرطة يقدر يرقي"); return}
-    let id = prompt("ادخل رقم الهوية العسكرية 4 ارقام:");
-    let rankNum = prompt("رقم الرتبة الجديدة من 1 الى 17:");
+    let id = document.getElementById('promoteID').value;
+    let rankIndex = document.getElementById('rankSelect').value;
+    if(!id || rankIndex === ""){alert("دخل الهوية واختر الرتبة"); return}
+    
     db.collection("users").where("id", "==", id).get().then(snap=>{
+      if(snap.empty){alert("الهوية غير موجودة"); return}
       snap.forEach(doc=>{
-        db.collection("users").doc(doc.id).update({rank: ranks[rankNum-1]});
-        showNotification("✅ تم ترقية " + doc.data().name + " الى " + ranks[rankNum-1]);
+        db.collection("users").doc(doc.id).update({rank: ranks[rankIndex]});
+        showNotification("✅ تم ترقية " + doc.data().name + " الى " + ranks[rankIndex]);
+      })
+    });
+  }
+
+  function hireOfficer(){
+    if(myRank != "قائد الشرطة"){alert("فقط قائد الشرطة يقدر يوظف"); return}
+    let id = document.getElementById('hireID').value;
+    let rankIndex = document.getElementById('hireRankSelect').value;
+    if(!id || rankIndex === ""){alert("دخل الهوية واختر الرتبة"); return}
+    
+    db.collection("users").where("id", "==", id).get().then(snap=>{
+      if(snap.empty){alert("الهوية غير موجودة"); return}
+      snap.forEach(doc=>{
+        db.collection("users").doc(doc.id).update({job: "شرطي", rank: ranks[rankIndex]});
+        showNotification("✅ تم توظيف " + doc.data().name + " برتبة " + ranks[rankIndex]);
       })
     });
   }
@@ -215,7 +237,6 @@
     if(confirm("⚠️ متأكد تبي تفرمت الجهاز؟ كل شي بينحذف!")){
       localStorage.clear();
       location.reload();
-      showNotification("✅ تمت اعادة ضبط المصنع");
     }
   }
 
@@ -299,7 +320,7 @@ body{background:#000}
 
 #setup{background:rgba(0,0,0,0.8);backdrop-filter:blur(20px);text-align:center;padding-top:100px}
 .setup-box{background:rgba(255,255,255,0.1);margin:20px;padding:30px;border-radius:30px}
-input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;border-radius:18px;color:#fff;font-size:17px}
+input, select{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;border-radius:18px;color:#fff;font-size:17px}
 .btn{width:100%;padding:16px;background:#2563eb;border:none;border-radius:22px;color:#fff;font-size:17px;font-weight:600;margin-top:15px;cursor:pointer}
 .btn-danger{background:#dc2626}
 
@@ -321,12 +342,9 @@ input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;borde
 .back-btn{position:absolute;right:20px;top:15px;font-size:24px;cursor:pointer;color:#3b82f6}
 .item{background:rgba(28,28,30,0.9);padding:18px;margin:12px;border-radius:18px;display:flex;justify-content:space-between;align-items:center}
 .bank-card{background:linear-gradient(135deg,#2563eb,#1d4ed8);padding:35px;border-radius:28px;margin:25px;font-size:26px}
-.msg{padding:12px;margin:8px;border-radius:18px;max-width:80%}
-.msg.me{background:#2563eb;margin-left:auto}
-.msg.other{background:#374151}
 .radio-msg{background:rgba(30,58,138,0.8);padding:15px;margin:12px;border-radius:15px;border-left:4px solid #3b82f6}
 .radio-btn{width:80px;height:80px;border-radius:50%;background:#dc2626;display:flex;align-items:center;justify-content:center;font-size:40px;margin:20px auto;cursor:pointer}
-.setting-item{background:rgba(28,28,30,0.9);padding:18px;margin:12px;border-radius:18px;cursor:pointer}
+.setting-item{background:rgba(28,28,30,0.9);padding:18px;margin:12px;border-radius:18px}
 </style>
 </head>
 <body>
@@ -368,9 +386,9 @@ input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;borde
 
   <div id="policeApps" class="police-grid">
     <div class="app" onclick="openApp('wanted')"><div class="app-icon" style="background:#dc2626">🚨</div><span>المطلوبين</span></div>
-    <div class="app" onclick="showRankList()"><div class="app-icon" style="background:#f59e0b">🎖️</div><span>الرتب</span></div>
+    <div class="app" onclick="showRankSelect();openApp('promote')"><div class="app-icon" style="background:#f59e0b">🎖️</div><span>ترقية</span></div>
+    <div class="app" onclick="showRankSelect();openApp('hire')"><div class="app-icon" style="background:#059669">➕</div><span>توظيف</span></div>
     <div class="app" onclick="openApp('system')"><div class="app-icon" style="background:#2563eb">💻</div><span>سيستم الشرطة</span></div>
-    <div class="app" onclick="promoteOther()"><div class="app-icon" style="background:#059669">⬆️</div><span>ترقية</span></div>
   </div>
   
   <div class="dock">
@@ -380,6 +398,24 @@ input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;borde
     <div class="app-icon" style="background:#ff2d55">🎵</div>
   </div>
   <p style="text-align:center;opacity:0.8;margin-top:15px;color:#fff">رقمك: <span id="myNumber"></span></p>
+</div>
+
+<div id="promote" class="app-screen">
+  <div class="topbar"><span class="back-btn" onclick="closeApp('promote')">←</span> ترقية عسكري</div>
+  <div style="padding:20px">
+    <input id="promoteID" placeholder="ادخل رقم الهوية 4 ارقام" type="number">
+    <select id="rankSelect"></select>
+    <button class="btn" onclick="promoteOther()">ترقية</button>
+  </div>
+</div>
+
+<div id="hire" class="app-screen">
+  <div class="topbar"><span class="back-btn" onclick="closeApp('hire')">←</span> توظيف عسكري</div>
+  <div style="padding:20px">
+    <input id="hireID" placeholder="ادخل رقم الهوية 4 ارقام" type="number">
+    <select id="hireRankSelect"></select>
+    <button class="btn" onclick="hireOfficer()">توظيف</button>
+  </div>
 </div>
 
 <div id="settings" class="app-screen">
@@ -406,7 +442,6 @@ input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;borde
   <div style="padding:20px">
     <h3>مركز القيادة</h3>
     <p>مميزات رتبتك: <span id="myFeatures"></span></p>
-    <button class="btn" onclick="showRankList()">عرض كل الرتب</button>
   </div>
 </div>
 
@@ -423,7 +458,7 @@ input{width:100%;padding:16px;margin:12px 0;background:#1c1c1e;border:none;borde
 <div id="wanted" class="app-screen">
   <div class="topbar"><span class="back-btn" onclick="closeApp('wanted')">←</span> المطلوبين</div>
   <button class="btn" style="margin:20px" onclick="addWanted()">+ اضافة مطلوب</button>
-  < <div id="wantedList" style="padding:20px"></div>
+  <div id="wantedList" style="padding:20px"></div>
 </div>
 
 <div id="messages" class="app-screen">
