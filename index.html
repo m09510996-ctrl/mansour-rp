@@ -26,7 +26,7 @@
 
   window.onload = function(){
     updateClock(); setInterval(updateClock,1000);
-    setInterval(paySalary, 1200000);
+    setInterval(paySalary, 1200000); // كل 20 دقيقة
     setInterval(updateBattery, 60000);
     if(!myPhone){
       document.getElementById('setup').style.display = 'block';
@@ -215,7 +215,7 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system}
 body{background:#000}
-.iphone{width:390px;height:844px;background:url('attachment://1197692982649873') center/cover;border-radius:55px;border:14px solid #1c1c1e;overflow:hidden;position:relative;margin:20px auto}
+.iphone{width:390px;height:844px;background:url('attachment://0') center/cover;border-radius:55px;border:14px solid #1c1c1e;overflow:hidden;position:relative;margin:20px auto}
 .notch{width:160px;height:35px;background:#000;border-radius:0 0 30px 30px;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:100}
 .screen{display:none;height:100%;color:#fff}
 
