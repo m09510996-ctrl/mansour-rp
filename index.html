@@ -2,8 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MANSOUR iPhone</title>
+<title>MANSOUR</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
@@ -20,9 +19,29 @@
   const db = firebase.firestore();
   firebase.auth().signInAnonymously();
 
-  let myPhone = "100" + Math.floor(Math.random()*900);
-  let myName = localStorage.getItem('myName') || "مواطن " + myPhone;
-  localStorage.setItem('myName', myName);
+  let myPhone = localStorage.getItem('myPhone');
+  let myName = localStorage.getItem('myName');
+
+  // صفحة التسجيل اول مرة
+  window.onload = function(){
+    if(!myPhone){
+      document.getElementById('register').style.display = 'block';
+    } else {
+      document.getElementById('home').style.display = 'block';
+      loadContacts();
+    }
+  }
+
+  function saveProfile(){
+    let name = document.getElementById('regName').value;
+    let phone = document.getElementById('regPhone').value;
+    if(!name || !phone){alert("دخل الاسم والرقم"); return}
+    localStorage.setItem('myName', name);
+    localStorage.setItem('myPhone', phone);
+    myName = name; myPhone = phone;
+    document.getElementById('register').style.display = 'none';
+    document.getElementById('home').style.display = 'block';
+  }
 
   function openScreen(id){
     document.querySelectorAll('.screen').forEach(s=>s.style.display='none');
@@ -37,7 +56,7 @@
       let m = doc.data();
       let align = m.from == myPhone ? 'right' : 'left';
       let color = m.from == myPhone ? '#2563eb' : '#374151';
-      box.innerHTML += `<div style="text-align:${align}"><div class="bubble" style="background:${color}"><b>${m.name}</b><p>${m.text}</p></div></div>`;
+      box.innerHTML += `<div style="text-align:${align}"><div class="bubble" style="background:${color}"><b>${m.name} - ${m.from}</b><p>${m.text}</p></div></div>`;
     });
     box.scrollTop = box.scrollHeight;
   });
@@ -49,39 +68,31 @@
     document.getElementById("msg").value="";
   }
 
-  // الاتصال
-  db.collection("calls").where("to","==",myPhone).onSnapshot(snap=>{
+  // الاتصال - تكتب الرقم يدوي
+  db.collection("calls").onSnapshot(snap=>{
     snap.forEach(doc=>{
       let c = doc.data();
-      if(confirm("📞 اتصال وارد من: " + c.fromName + "\nرقمه: " + c.from + "\nترد؟")){
-        alert("تم الرد - تقدرون تراسلون بعض");
+      if(c.to == myPhone && c.from != myPhone){
+        if(confirm("📞 اتصال وارد من: " + c.fromName + "\nرقمه: " + c.from + "\nترد؟")){
+          alert("تم الرد");
+        }
+        doc.ref.delete();
       }
-      doc.ref.delete();
     })
   });
 
-  function callUser(num){
+  function callUser(){
+    let num = prompt("اكتب رقم الشخص اللي تبي تدق عليه:");
+    if(!num) return;
     db.collection("calls").add({to:num, from:myPhone, fromName:myName, time: firebase.firestore.FieldValue.serverTimestamp()});
-    alert("جاري الاتصال بـ " + num + "...");
+    alert("📞 جاري الاتصال بـ " + num + "...");
   }
 
   // البنك
   let money = parseInt(localStorage.getItem('money')) || 50000;
   function updateMoney(){document.getElementById('balance').innerText = money.toLocaleString() + " $" ; localStorage.setItem('money',money)}
   function addMoney(){money += 10000; updateMoney()}
-  function sendMoney(){
-    let to = prompt("لرقم:");
-    let amount = parseInt(prompt("المبلغ:"));
-    if(amount <= money){money -= amount; updateMoney(); alert("تم التحويل لـ " + to)}
-  }
   updateMoney();
-
-  // البلاغات
-  function sendReport(){
-    let text = document.getElementById("reportText").value;
-    db.collection("reports").add({from:myName, text:text, time: firebase.firestore.FieldValue.serverTimestamp()});
-    alert("تم ارسال البلاغ"); document.getElementById("reportText").value="";
-  }
 
   // الاسماء
   function addContact(){
@@ -94,50 +105,68 @@
   }
   function loadContacts(){
     let contacts = JSON.parse(localStorage.getItem('contacts') || '[]');
-    let box = document.getElementById("contactsList"); box.innerHTML="";
+    let box = document.getElementById("contactsList"); if(!box) return; box.innerHTML="";
     contacts.forEach(c=>{
-      box.innerHTML += `<div style="background:#1e293b;padding:12px;border-radius:12px;margin:8px 0;display:flex;justify-content:space-between"><span>${c.name} - ${c.num}</span><button class="btn" onclick="callUser('${c.num}')">اتصال</button></div>`
+      box.innerHTML += `<div style="background:#1e293b;padding:12px;border-radius:12px;margin:8px 0;display:flex;justify-content:space-between"><span>${c.name} - ${c.num}</span><button class="btn" onclick="quickCall('${c.num}')">اتصال</button></div>`
     })
+  }
+  function quickCall(num){
+    db.collection("calls").add({to:num, from:myPhone, fromName:myName, time: firebase.firestore.FieldValue.serverTimestamp()});
+    alert("جاري الاتصال بـ " + num);
   }
 </script>
 <style>
 body{background:#000;display:flex;justify-content:center;padding:20px;margin:0}
-.iphone{width:390px;height:844px;background:#000;border-radius:55px;border:12px solid #1a1a1a;box-shadow:0 0 30px rgba(0,0,0,0.8);overflow:hidden;position:relative}
+.iphone{width:390px;height:844px;background:#000;border-radius:55px;border:12px solid #1a1a1a;overflow:hidden;position:relative}
 .notch{width:180px;height:30px;background:#000;border-radius:0 0 25px 25px;margin:0 auto;position:absolute;top:0;left:50%;transform:translateX(-50%)}
-.status{padding:12px 30px;display:flex;justify-content:space-between;color:#fff;font-size:14px;font-weight:600}
+.status{padding:12px 30px;display:flex;justify-content:space-between;color:#fff}
 .screen{display:none;height:100%;background:linear-gradient(180deg,#0f172a,#1e293b);overflow-y:auto}
-#home{display:block;background:linear-gradient(180deg,#1e3a8a,#0f172a)}
-.wallpaper{text-align:center;padding:30px 0 10px} .wallpaper h1{font-size:32px;color:#fff;letter-spacing:2px}
-.welcome{background:rgba(255,255,255,0.1);backdrop-filter:blur(20px);margin:15px;border-radius:25px;padding:18px;text-align:center;color:#fff}
+#home{display:none;background:linear-gradient(180deg,#1e3a8a,#0f172a)}
+#register{display:none;background:linear-gradient(180deg,#1e3a8a,#0f172a)}
+.wallpaper{text-align:center;padding:30px 0 10px} .wallpaper h1{font-size:32px;color:#fff}
+.welcome{background:rgba(255,255,255,0.1);margin:15px;border-radius:25px;padding:18px;text-align:center;color:#fff}
 .apps{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;padding:25px}
 .app{text-align:center;cursor:pointer;color:#fff}
-.icon{width:62px;height:62px;border-radius:20px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 6px 20px rgba(0,0,0,0.4)}
-.topbar{padding:15px;background:rgba(0,0,0,0.4);backdrop-filter:blur(10px);display:flex;align-items:center;color:#fff;position:sticky;top:0}
+.icon{width:62px;height:62px;border-radius:20px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:28px}
+.topbar{padding:15px;background:rgba(0,0,0,0.4);display:flex;align-items:center;color:#fff}
 #chatBox{height:480px;overflow-y:auto;padding:15px}
 .bubble{padding:12px 16px;border-radius:18px;margin:8px 0;display:inline-block;max-width:75%;color:#fff}
-input,textarea{padding:12px;background:#1e293b;border:none;border-radius:18px;color:#fff;width:100%}
+input{padding:12px;background:#1e293b;border:none;border-radius:18px;color:#fff;width:90%;margin:8px}
 .btn{padding:12px 18px;background:#3b82f6;border:none;border-radius:18px;color:#fff;font-weight:bold;cursor:pointer}
 .idcard{background:linear-gradient(135deg,#8b5cf6,#7c3aed);padding:25px;border-radius:25px;margin:20px;color:#fff}
 .bankcard{background:linear-gradient(135deg,#10b981,#059669);padding:25px;border-radius:25px;margin:20px;color:#fff;font-size:24px}
+.register-box{background:rgba(255,255,255,0.1);margin:100px 20px;padding:30px;border-radius:25px;text-align:center;color:#fff}
 </style>
 </head>
-<body onload="loadContacts()">
+<body>
 <div class="iphone">
 <div class="notch"></div>
+
+<!-- صفحة التسجيل -->
+<div id="register" class="screen">
+  <div class="register-box">
+    <h2>انشاء هوية</h2>
+    <p>دخل بياناتك اول مرة</p>
+    <input id="regName" placeholder="اكتب اسمك">
+    <input id="regPhone" placeholder="اكتب رقم جوالك" type="number">
+    <button class="btn" onclick="saveProfile()">حفظ والدخول</button>
+  </div>
+</div>
 
 <div id="home" class="screen">
   <div class="status"><span>9:41</span><span>📶 🔋</span></div>
   <div class="wallpaper"><p style="color:#aaa;font-size:11px">MOBILE ROLEPLAY SYSTEM</p><h1>MANSOUR</h1></div>
-  <div class="welcome"><p style="font-size:11px">WELCOME BACK</p><h2>مرحباً بك في Mansour RP</h2></div>
+  <div class="welcome"><p>WELCOME BACK</p><h2>مرحباً <span id="welcomeName"></span></h2></div>
+  <script>document.getElementById('welcomeName').innerText=myName</script>
   <div class="apps">
-    <div class="app" onclick="openScreen('id')"><div class="icon" style="background:linear-gradient(#a855f7,#7c3aed)">📱</div><span>هويتي</span></div>
-    <div class="app" onclick="openScreen('contacts')"><div class="icon" style="background:linear-gradient(#14b8a6,#0d9488)">👤</div><span>الأسماء</span></div>
-    <div class="app" onclick="openScreen('chat')"><div class="icon" style="background:linear-gradient(#3b82f6,#2563eb)">✉️</div><span>الرسائل</span></div>
-    <div class="app" onclick="openScreen('call')"><div class="icon" style="background:linear-gradient(#22c55e,#16a34a)">☎️</div><span>الاتصال</span></div>
-    <div class="app" onclick="openScreen('settings')"><div class="icon" style="background:linear-gradient(#64748b,#475569)">⚙️</div><span>الإعدادات</span></div>
-    <div class="app" onclick="openScreen('report')"><div class="icon" style="background:linear-gradient(#ef4444,#dc2626)">🚩</div><span>البلاغات</span></div>
-    <div class="app" onclick="openScreen('bank')"><div class="icon" style="background:linear-gradient(#f59e0b,#d97706)">📄</div><span>البنك</span></div>
-    <div class="app" onclick="openScreen('cars')"><div class="icon" style="background:linear-gradient(#f97316,#ea580c)">🚗</div><span>مركباتي</span></div>
+    <div class="app" onclick="openScreen('id')"><div class="icon" style="background:#a855f7">📱</div><span>هويتي</span></div>
+    <div class="app" onclick="openScreen('contacts')"><div class="icon" style="background:#14b8a6">👤</div><span>الأسماء</span></div>
+    <div class="app" onclick="openScreen('chat')"><div class="icon" style="background:#3b82f6">✉️</div><span>الرسائل</span></div>
+    <div class="app" onclick="openScreen('call')"><div class="icon" style="background:#22c55e">☎️</div><span>الاتصال</span></div>
+    <div class="app" onclick="openScreen('settings')"><div class="icon" style="background:#64748b">⚙️</div><span>الإعدادات</span></div>
+    <div class="app" onclick="openScreen('report')"><div class="icon" style="background:#ef4444">🚩</div><span>البلاغات</span></div>
+    <div class="app" onclick="openScreen('bank')"><div class="icon" style="background:#f59e0b">📄</div><span>البنك</span></div>
+    <div class="app" onclick="openScreen('cars')"><div class="icon" style="background:#f97316">🚗</div><span>مركباتي</span></div>
   </div>
 </div>
 
@@ -147,7 +176,6 @@ input,textarea{padding:12px;background:#1e293b;border:none;border-radius:18px;co
     <h2>الاسم: <span id="myName2"></span></h2>
     <p>رقم الجوال: <span id="myPhone2"></span></p>
     <p>الرقم المدني: <span id="myPhone3"></span></p>
-    <p>الوظيفة: مواطن</p>
   </div>
   <script>document.getElementById('myName2').innerText=myName;document.getElementById('myPhone2').innerText=myPhone;document.getElementById('myPhone3').innerText=myPhone</script>
 </div>
@@ -161,19 +189,19 @@ input,textarea{padding:12px;background:#1e293b;border:none;border-radius:18px;co
 <div id="chat" class="screen">
   <div class="topbar"><button class="btn" onclick="openScreen('home')">←</button><b style="flex:1;text-align:center">الرسائل</b></div>
   <div id="chatBox"></div>
-  <div style="display:flex;gap:8px;padding:12px;background:rgba(0,0,0,0.4)">
-    <input id="msg" placeholder="رسالة نصية...">
+  <div style="display:flex;gap:8px;padding:12px">
+    <input id="msg" placeholder="رسالة نصية..." style="flex:1">
     <button class="btn" onclick="sendMsg()">إرسال</button>
   </div>
 </div>
 
 <div id="call" class="screen">
   <div class="topbar"><button class="btn" onclick="openScreen('home')">←</button><b style="flex:1;text-align:center">الاتصال</b></div>
-  <div style="padding:15px">
-    <div style="background:#1e293b;padding:15px;border-radius:15px;margin:10px 0;display:flex;justify-content:space-between"><span>الشرطة - 911</span> <button class="btn" onclick="callUser('911')">اتصال</button></div>
-    <div style="background:#1e293b;padding:15px;border-radius:15px;margin:10px 0;display:flex;justify-content:space-between"><span>الاسعاف - 997</span> <button class="btn" onclick="callUser('997')">اتصال</button></div>
-    <div style="background:#1e293b;padding:15px;border-radius:15px;margin:10px 0;display:flex;justify-content:space-between"><span>رقم 1001</span> <button class="btn" onclick="callUser('1001')">اتصال</button></div>
-    <div style="background:#1e293b;padding:15px;border-radius:15px;margin:10px 0;display:flex;justify-content:space-between"><span>رقم 1002</span> <button class="btn" onclick="callUser('1002')">اتصال</button></div>
+  <div style="padding:20px;text-align:center">
+    <p>اكتب رقم الشخص</p>
+    <button class="btn" style="width:90%" onclick="callUser()">📞 اتصال برقم</button>
+    <p style="margin-top:30px;color:#aaa">رقمك: <b id="myNum"></b></p>
+    <script>document.getElementById('myNum').innerText=myPhone</script>
   </div>
 </div>
 
@@ -181,32 +209,11 @@ input,textarea{padding:12px;background:#1e293b;border:none;border-radius:18px;co
   <div class="topbar"><button class="btn" onclick="openScreen('home')">←</button><b style="flex:1;text-align:center">البنك</b></div>
   <div class="bankcard">الرصيد: <span id="balance"></span></div>
   <button class="btn" style="margin:15px;width:90%" onclick="addMoney()">+ اضافة 10,000$</button>
-  <button class="btn" style="margin:15px;width:90%" onclick="sendMoney()">تحويل اموال</button>
 </div>
 
-<div id="report" class="screen">
-  <div class="topbar"><button class="btn" onclick="openScreen('home')">←</button><b style="flex:1;text-align:center">البلاغات</b></div>
-  <div style="padding:20px">
-    <textarea id="reportText" placeholder="اكتب بلاغك هنا..." rows="5"></textarea>
-    <button class="btn" style="margin-top:10px;width:100%" onclick="sendReport()">ارسال البلاغ</button>
-  </div>
-</div>
-
-<div id="settings" class="screen">
-  <div class="topbar"><button class="btn" onclick="openScreen('home')">←</button><b style="flex:1;text-align:center">الإعدادات</b></div>
-  <div style="padding:20px">
-    <p>اسمك: <input id="newName" value="" placeholder="اسم جديد"></p>
-    <button class="btn" onclick="localStorage.setItem('myName',document.getElementById('newName').value);location.reload()">حفظ الاسم</button>
-  </div>
-</div>
-
-<div id="cars" class="screen">
-  <div class="topbar"><button class="btn" onclick="openScreen('home')">←</button><b style="flex:1;text-align:center">مركباتي</b></div>
-  <div style="padding:20px">
-    <div style="background:#1e293b;padding:15px;border-radius:15px;margin:10px 0">🚗 كامري 2020 - لوحة 1001</div>
-    <div style="background:#1e293b;padding:15px;border-radius:15px;margin:10px 0">🏍️ دراجة - لوحة 1002</div>
-  </div>
-</div>
+<div id="report" class="screen"><div class="topbar"><button class="btn" onclick="openScreen('home')">←</button><b style="flex:1;text-align:center">البلاغات</b></div><div style="padding:20px"><textarea id="reportText" rows="5" style="width:100%"></textarea><button class="btn" style="margin-top:10px;width:100%" onclick="alert('تم الارسال')">ارسال</button></div></div>
+<div id="settings" class="screen"><div class="topbar"><button class="btn" onclick="openScreen('home')">←</button><b style="flex:1;text-align:center">الإعدادات</b></div><div style="padding:20px">الاعدادات</div></div>
+<div id="cars" class="screen"><div class="topbar"><button class="btn" onclick="openScreen('home')">←</button><b style="flex:1;text-align:center">مركباتي</b></div><div style="padding:20px">سياراتك</div></div>
 
 </div>
 </body>
